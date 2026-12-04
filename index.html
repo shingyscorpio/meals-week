@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>这周备菜</title>
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#2C4A63" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="这周备菜" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<link rel="icon" type="image/png" href="./icon-192.png" />
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:#F2F4F7;color:#1B2430;font-size:15px;line-height:1.55;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    padding-bottom:calc(84px + env(safe-area-inset-bottom));
+    -webkit-text-size-adjust:100%;
+  }
+  #app{max-width:430px;margin:0 auto;padding:14px 14px 0}
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:2px 0 13px}
+  .top .ttl{font-size:21px;font-weight:600;letter-spacing:.5px;line-height:1.25}
+  .top .sub{font-size:12px;color:#6B7684;margin-top:3px}
+  .top .ver{font-size:10px;color:#A7B0BA;white-space:nowrap;padding-top:4px}
+
+  .sechead{display:flex;align-items:baseline;justify-content:space-between;margin:16px 2px 8px}
+  .sechead h2{margin:0;font-size:14px;font-weight:600;letter-spacing:.3px}
+  .sechead .meta{font-size:12px;color:#6B7684}
+
+  .weekbar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E3E7EC;border-radius:14px;
+    padding:11px 12px;margin-bottom:10px}
+  .weekbar .nav{width:30px;height:30px;border-radius:9px;border:1px solid #E3E7EC;background:#F7F9FB;color:#2C4A63;
+    font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit}
+  .weekbar .mid{flex:1;text-align:center}
+  .weekbar .rng{font-size:15px;font-weight:600}
+  .weekbar .tag{font-size:11px;color:#6B7684;margin-top:1px}
+
+  .stats{display:flex;gap:8px;margin-bottom:4px}
+  .stat{flex:1;background:#fff;border:1px solid #E3E7EC;border-radius:12px;padding:8px 6px;text-align:center}
+  .stat b{display:block;font-size:16px;font-weight:600;line-height:1.25}
+  .stat span{font-size:11px;color:#6B7684}
+  .stat.p b{color:#B4562F}
+  .stat.f b{color:#3E7C5A}
+  .stat.c b{color:#8A6B2E}
+
+  .day{background:#fff;border:1px solid #E3E7EC;border-radius:14px;margin-bottom:9px;overflow:hidden}
+  .day.today{border-color:#2C4A63}
+  .day.past{opacity:.66}
+  .dhead{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 8px;
+    background:#F7F9FB;border-bottom:1px solid #EDF0F3}
+  .dhead .dn{font-size:13px;font-weight:600}
+  .dhead .dd{font-size:11px;color:#6B7684;margin-left:6px;font-weight:400}
+  .dhead .now{font-size:10px;color:#fff;background:#2C4A63;border-radius:5px;padding:1px 5px;margin-left:6px}
+  .dhead .prog{font-size:11px;color:#6B7684}
+  .dhead .prog.ok{color:#3E7C5A}
+
+  .meal{padding:9px 12px;border-bottom:1px solid #F2F4F7}
+  .meal:last-child{border-bottom:0}
+  .mhead{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .mhead .mn{font-size:12px;font-weight:600;color:#1B2430}
+  .mhead .lvl{font-size:10px;color:#6B7684;background:#EDF1F5;border-radius:5px;padding:1px 5px}
+  .mhead .done{font-size:10px;color:#fff;background:#3E7C5A;border-radius:5px;padding:1px 5px}
+  .mhead .ck{margin-left:auto;font-size:11px;color:#2C4A63;border:1px solid #C3CDD8;background:#fff;
+    border-radius:7px;padding:3px 8px;cursor:pointer;font-family:inherit}
+  .mhead .ck.on{background:#3E7C5A;border-color:#3E7C5A;color:#fff}
+
+  .dishes{display:flex;flex-direction:column;gap:5px}
+  .dish{display:flex;align-items:center;gap:8px;background:#F7F9FB;border-radius:9px;padding:6px 9px;cursor:pointer}
+  .dish:active{background:#EDF1F5}
+  .dish .dot{width:6px;height:6px;border-radius:50%;flex:none}
+  .dish .dot.p{background:#C76B4A}
+  .dish .dot.f{background:#3E7C5A}
+  .dish .dot.c{background:#B4913F}
+  .dish .nm{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .dish .tm{font-size:10.5px;color:#8A95A1;flex:none}
+  .dish .sw{font-size:12px;color:#8A95A1;border:0;background:0;padding:0 0 0 2px;cursor:pointer;flex:none;
+    font-family:inherit}
+  .dish .sw:active{color:#2C4A63}
+
+  .btnrow{display:flex;gap:8px;margin:14px 0 4px}
+  .btn{flex:1;border:0;border-radius:12px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn.primary{background:#2C4A63;color:#fff}
+  .btn.primary:active{background:#22394D}
+  .btn.ghost{background:#fff;color:#2C4A63;border:1px solid #C3CDD8}
+  .btn.ghost:active{background:#EEF2F6}
+
+  .filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+  .chip{border:1px solid #DDE3EA;background:#fff;color:#46525F;border-radius:9px;padding:6px 11px;font-size:12px;
+    cursor:pointer;font-family:inherit}
+  .chip.on{background:#2C4A63;border-color:#2C4A63;color:#fff}
+  .search{width:100%;border:1px solid #DDE3EA;background:#fff;border-radius:11px;padding:10px 12px;font-size:14px;
+    font-family:inherit;color:#1B2430;margin-bottom:9px}
+  .search:focus{outline:0;border-color:#2C4A63}
+
+  .rc{background:#fff;border:1px solid #E3E7EC;border-radius:13px;padding:11px 12px;margin-bottom:8px;cursor:pointer}
+  .rc:active{background:#F8FAFC}
+  .rc .r1{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .rc .nm{font-size:14px;font-weight:600;line-height:1.35}
+  .rc .mt{font-size:11px;color:#6B7684;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 8px}
+  .rc .catp{color:#C76B4A}.rc .catf{color:#3E7C5A}.rc .catc{color:#B4913F}
+  .rc .needs{font-size:11px;color:#8A95A1;margin-top:5px;line-height:1.5}
+
+  .insp{background:#fff;border:1px solid #E3E7EC;border-radius:13px;padding:12px;margin-bottom:9px}
+  .insp .r1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .insp .nm{font-size:15px;font-weight:600}
+  .insp .meta{font-size:11px;color:#6B7684;margin-top:3px}
+  .insp .why{font-size:12.5px;color:#46525F;margin-top:7px;line-height:1.6}
+  .insp .detail{margin-top:9px;border-top:1px dashed #E3E7EC;padding-top:9px;display:none}
+  .insp.open .detail{display:block}
+  .blk{font-size:12px;color:#46525F;line-height:1.65;margin-bottom:9px}
+  .blk b{color:#2C4A63;font-weight:600;display:block;margin-bottom:3px;font-size:11.5px}
+  .blk ol,.blk ul{margin:0;padding-left:17px}
+  .blk li{margin-bottom:3px}
+  .ref{font-size:11px;color:#8A95A1}
+  .ref a{color:#2C4A63;text-decoration:none}
+  .mini{font-size:12px;color:#fff;background:#2C4A63;border:0;border-radius:8px;padding:5px 10px;cursor:pointer;
+    font-family:inherit}
+  .mini.plain{background:#EDF1F5;color:#2C4A63}
+
+  .logrow{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #E3E7EC;border-radius:12px;
+    padding:10px 12px;margin-bottom:7px;cursor:pointer}
+  .logrow .bx{width:19px;height:19px;border-radius:6px;border:1.5px solid #C3CDD8;flex:none;
+    display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+  .logrow.on .bx{background:#3E7C5A;border-color:#3E7C5A}
+  .logrow .t1{font-size:13px}
+  .logrow .t2{font-size:11px;color:#8A95A1;margin-top:1px}
+  .logrow .r{margin-left:auto;font-size:11px;color:#8A95A1}
+
+  /* ---------- 今天 ---------- */
+  .dsum{background:#2C4A63;color:#fff;border-radius:14px;padding:14px;margin-bottom:12px}
+  .dsum .big{font-size:19px;font-weight:700;letter-spacing:.3px}
+  .dsum .big span{font-size:12px;font-weight:400;opacity:.72;margin-left:5px}
+  .dsum .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;font-size:11.5px;color:#C9D6E2}
+  .tcard{background:#fff;border:1px solid #E3E7EC;border-radius:14px;margin-bottom:10px;overflow:hidden}
+  .tch{display:flex;align-items:center;gap:7px;padding:11px 13px;border-bottom:1px solid #F2F4F7}
+  .tch .mn{font-size:13px;font-weight:700;color:#1B2430}
+  .tch .lvl{font-size:10px;color:#6B7684;background:#EDF1F5;border-radius:5px;padding:1px 5px}
+  .tch .done{font-size:10px;color:#fff;background:#3E7C5A;border-radius:5px;padding:1px 5px}
+  .tch .ck{margin-left:auto;font-size:11px;color:#2C4A63;border:1px solid #C3CDD8;background:#fff;
+    border-radius:7px;padding:3px 8px;font-family:inherit;cursor:pointer}
+  .tch .ck.on{background:#3E7C5A;border-color:#3E7C5A;color:#fff}
+  .trow{border-bottom:1px solid #F2F4F7}
+  .trow:last-child{border-bottom:0}
+  .th{display:flex;align-items:center;gap:8px;padding:10px 13px;cursor:pointer}
+  .th .nm{font-size:14px;font-weight:500;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .th .dot{width:7px;height:7px;border-radius:50%;flex:none}
+  .th .dot.p{background:#C76B4A}
+  .th .dot.f{background:#3E7C5A}
+  .th .dot.c{background:#B4913F}
+  .th .tm{font-size:11px;color:#8A95A1}
+  .th .ar{font-size:9px;color:#A7B2BE;width:9px;text-align:center}
+  .trow.open .th{background:#F7F9FB}
+  .trow .detail{padding:2px 13px 12px;display:none}
+  .trow.open .detail{display:block}
+  .warnbar{background:#FDF3E7;border:1px solid #F0D6B4;color:#8A5A25;border-radius:11px;
+    padding:10px 12px;font-size:12px;line-height:1.6;margin-bottom:12px}
+
+  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);border-top:1px solid #E3E7EC;
+    backdrop-filter:blur(8px);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+  nav .in{max-width:430px;margin:0 auto;display:flex}
+  nav button{flex:1;position:relative;border:0;background:0;padding:9px 0 10px;font-size:10.5px;color:#8A95A1;
+    font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button .ic{font-size:16px;line-height:1}
+  nav button.on{color:#2C4A63;font-weight:600}
+
+  .mask{position:fixed;inset:0;background:rgba(27,36,48,.42);z-index:40;display:none}
+  .mask.on{display:block}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:#fff;border-radius:18px 18px 0 0;
+    transform:translateY(102%);transition:transform .22s ease;max-height:82vh;overflow:auto;
+    padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .sheet.on{transform:translateY(0)}
+  .sheet .sh{padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center;
+    position:sticky;top:0;background:#fff;border-bottom:1px solid #F2F4F7;z-index:2}
+  .sheet .sh .t{font-size:14px;font-weight:600}
+  .sheet .sh .c{font-size:13px;color:#6B7684;border:0;background:0;font-family:inherit;cursor:pointer}
+  .sheet .body{padding:12px 16px 4px}
+  .pickitem{display:flex;align-items:center;justify-content:space-between;width:100%;border:1px solid #E3E7EC;
+    background:#fff;border-radius:11px;padding:11px 12px;margin-bottom:7px;font-size:13.5px;font-family:inherit;
+    color:#1B2430;cursor:pointer;text-align:left}
+  .pickitem:active{background:#F8FAFC}
+  .pickitem .s{font-size:11px;color:#8A95A1}
+  .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#1B2430;color:#fff;
+    font-size:12.5px;padding:9px 15px;border-radius:10px;z-index:60;opacity:0;transition:opacity .2s;
+    pointer-events:none;max-width:88%}
+  .toast.on{opacity:1}
+  .loading{font-size:12.5px;color:#8A95A1;padding:14px 2px}
+  .warn{font-size:12px;color:#8A6B2E;background:#FBF4E4;border:1px solid #EFE0BE;border-radius:10px;
+    padding:9px 11px;margin-bottom:9px;line-height:1.55}
+  .info{font-size:12px;color:#2C4A63;background:#EEF4FA;border:1px solid #D3E1EE;border-radius:10px;
+    padding:9px 11px;margin-bottom:9px;line-height:1.55}
+
+  /* ==================== v2 视觉 ==================== */
+  :root{
+    --bg:#F7F5F1; --card:#FFFFFF; --line:#E9E5DD; --line2:#F2EFE9;
+    --ink:#1B2430; --ink2:#5B6673; --ink3:#96A0AB;
+    --pri:#24435A; --pri2:#1A3345; --warm:#C4683F; --green:#3F7D5B; --gold:#A8863C;
+    --sh:0 1px 2px rgba(28,38,50,.05), 0 4px 14px rgba(28,38,50,.04);
+  }
+  body{background:var(--bg);color:var(--ink);line-height:1.6}
+  #app{padding:16px 16px 0}
+  .top{margin:4px 0 15px;align-items:center}
+  .top .ttl{font-size:23px;font-weight:700;letter-spacing:-.4px}
+  .top .sub{font-size:12px;color:var(--ink3);margin-top:1px}
+  .top .ver{color:#C6CDD5;font-size:9.5px;padding-top:0}
+
+  /* 分类色点：全局定义，任何容器里都不变形 */
+  .dot,.dish .dot,.th .dot,span.dot{
+    display:inline-block;width:7px;height:7px;min-width:7px;min-height:7px;max-width:7px;max-height:7px;
+    flex:0 0 7px;border-radius:50%;background:#CBD2DA;box-sizing:border-box;
+    padding:0;border:0;margin:0;line-height:0;font-size:0;aspect-ratio:1/1;vertical-align:middle
+  }
+  .dot.p,.dish .dot.p,.th .dot.p{background:var(--warm)}
+  .dot.f,.dish .dot.f,.th .dot.f{background:var(--green)}
+  .dot.c,.dish .dot.c,.th .dot.c{background:var(--gold)}
+
+  .sechead{margin:20px 0 9px}
+  .sechead h2{font-size:12.5px;font-weight:700;letter-spacing:.6px;color:var(--ink2)}
+  .sechead .meta{font-size:11px;color:var(--ink3)}
+
+  /* 周切换条 */
+  .weekbar{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 11px;
+    box-shadow:var(--sh);margin-bottom:11px}
+  .weekbar .nav{width:32px;height:32px;border-radius:10px;border:0;background:#F3F1EC;color:var(--pri);
+    font-size:16px}
+  .weekbar .nav:active{background:#E8E4DC}
+  .weekbar .rng{font-size:15px;font-weight:700;letter-spacing:-.2px}
+  .weekbar .tag{font-size:11px;color:var(--ink3);margin-top:0}
+
+  /* 三个计数 */
+  .stats{gap:9px;margin-bottom:2px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:9px 6px;
+    box-shadow:var(--sh)}
+  .stat b{font-size:17px;font-weight:700;letter-spacing:-.3px}
+  .stat span{font-size:10.5px;color:var(--ink3)}
+  .stat.p b{color:var(--warm)} .stat.f b{color:var(--green)} .stat.c b{color:var(--gold)}
+
+  /* 天卡片 */
+  .day{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;
+    box-shadow:var(--sh);overflow:hidden}
+  .day.today{border-color:#2F5B76;box-shadow:0 2px 10px rgba(36,67,90,.13)}
+  .day.past{opacity:.6}
+  .dhead{background:transparent;border-bottom:1px solid var(--line2);padding:11px 14px 9px}
+  .dhead .dn{font-size:13.5px;font-weight:700}
+  .dhead .dd{font-size:10.5px;color:var(--ink3);margin-left:5px}
+  .dhead .now{background:var(--pri);font-size:9.5px;border-radius:6px;padding:2px 6px}
+  .dhead .prog{font-size:10.5px;color:var(--ink3)}
+  .dhead .prog.ok{color:var(--green)}
+
+  .meal{padding:11px 14px}
+  .mhead{margin-bottom:7px;gap:6px}
+  .mhead .mn{font-size:12px;font-weight:700;letter-spacing:.3px}
+  .mhead .lvl{font-size:9.5px;background:#F1EEE8;color:var(--ink3);border-radius:5px;padding:1px 5px}
+  .mhead .done{font-size:9.5px;background:var(--green);border-radius:5px;padding:1px 5px}
+  .mhead .add{margin-left:auto;width:24px;height:24px;border-radius:8px;border:1px solid var(--line);
+    background:#fff;color:var(--ink2);font-size:15px;line-height:1;padding:0;cursor:pointer;
+    font-family:inherit;display:flex;align-items:center;justify-content:center}
+  .mhead .add:active{background:#F3F1EC}
+  .mhead .ck{margin-left:6px;font-size:10.5px;border-radius:8px;padding:3px 8px;color:var(--ink2);
+    border:1px solid var(--line);background:#fff}
+  .mhead .ck.on{background:var(--green);border-color:var(--green);color:#fff}
+
+  /* 菜条 */
+  .dishes{gap:6px}
+  .dish{background:#FAF9F6;border-radius:11px;padding:8px 10px;gap:9px}
+  .dish:active{background:#F1EEE8}
+  .dish .nm{font-size:13.5px;font-weight:500;letter-spacing:-.1px}
+  .dish .tm{font-size:10.5px;color:var(--ink3)}
+  .dish .sw{font-size:13px;color:#B9C1CA;padding:0 2px}
+  .dish .sw:active{color:var(--pri)}
+
+  .btnrow{margin:16px 0 4px;gap:9px}
+  .btn{border-radius:13px;padding:13px;font-size:14px;font-weight:600;letter-spacing:.2px}
+  .btn.primary{background:var(--pri);box-shadow:0 2px 8px rgba(36,67,90,.2)}
+  .btn.primary:active{background:var(--pri2)}
+  .btn.ghost{border:1px solid var(--line);color:var(--pri);background:var(--card)}
+  .btn.ghost:active{background:#F3F1EC}
+
+  /* 搜索与筛选 */
+  .search{border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:14px;background:var(--card);
+    box-shadow:var(--sh);margin-bottom:10px}
+  .search:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(36,67,90,.08)}
+  .filters{gap:7px;margin-bottom:10px}
+  .filters .chip{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px;
+    font-size:12px;color:var(--ink2)}
+  .filters .chip.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+
+  /* 菜谱卡 */
+  .rc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;
+    margin-bottom:9px;box-shadow:var(--sh)}
+  .rc:active{background:#FAF9F6}
+  .rc .r1{align-items:center}
+  .rc .nm{font-size:14.5px;font-weight:600;letter-spacing:-.2px}
+  .rc .mt{font-size:11px;color:var(--ink3);margin-top:4px}
+  .rc .needs{font-size:11px;color:var(--ink3);margin-top:6px}
+  .rc .put{flex:none;font-size:11.5px;border:1px solid var(--line);background:#F3F1EC;color:var(--pri);
+    border-radius:9px;padding:5px 10px;font-family:inherit;cursor:pointer}
+  .rc .put:active{background:#E8E4DC}
+
+  /* 灵感卡 */
+  .insp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px;
+    box-shadow:var(--sh)}
+  .insp .nm{font-size:15px;font-weight:600;letter-spacing:-.2px}
+  .insp .meta{font-size:11px;color:var(--ink3);margin-top:3px}
+  .insp .why{font-size:12.5px;color:var(--ink2);margin-top:8px}
+  .insp .detail{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+  .insp .acts{display:flex;gap:8px;margin-top:11px}
+  .insp .acts .a{flex:1;font-size:12.5px;font-weight:600;border-radius:10px;padding:8px;border:1px solid var(--line);
+    background:#fff;color:var(--pri);font-family:inherit;cursor:pointer}
+  .insp .acts .a.try{background:var(--pri);border-color:var(--pri);color:#fff}
+  .insp .acts .a:active{opacity:.85}
+  .insp .acts .a.done{background:#F1EEE8;border-color:#E9E5DD;color:var(--ink3)}
+
+  .blk{font-size:12.5px;color:var(--ink2);line-height:1.7;margin-bottom:10px}
+  .blk b{font-size:11px;color:var(--ink3);letter-spacing:.5px;font-weight:600;margin-bottom:4px}
+  .ref{font-size:11px;color:var(--ink3)}
+  .ref a{color:var(--pri)}
+  .mini{border-radius:9px;font-size:12px;padding:6px 11px;background:var(--pri)}
+  .mini.plain{background:#F1EEE8;color:var(--pri)}
+  .sheetacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+  /* 记录 */
+  .logrow{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 13px;
+    margin-bottom:8px;box-shadow:var(--sh)}
+  .logrow .bx{width:20px;height:20px;border-radius:7px;border:1.5px solid #CBD2DA}
+  .logrow.on .bx{background:var(--green);border-color:var(--green)}
+  .logrow .t1{font-size:13px;font-weight:500}
+  .logrow .t2{font-size:11px;color:var(--ink3);margin-top:2px}
+  .logrow .r{color:var(--ink3);font-size:10.5px}
+
+  /* 今天页 */
+  .dsum{background:linear-gradient(135deg,#2A4E68,#1E3B51);border-radius:18px;padding:16px;
+    box-shadow:0 4px 16px rgba(30,59,81,.22);margin-bottom:13px}
+  .dsum .big{font-size:20px;font-weight:700;letter-spacing:-.3px}
+  .dsum .big span{font-size:12px;opacity:.65;margin-left:6px;font-weight:400}
+  .dsum .row{gap:14px;margin-top:9px;font-size:11.5px;color:#BFD0DD}
+  .tcard{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:11px;
+    box-shadow:var(--sh);overflow:hidden}
+  .tch{padding:12px 14px;border-bottom:1px solid var(--line2)}
+  .tch .mn{font-size:13px;font-weight:700;letter-spacing:.3px}
+  .tch .lvl{font-size:9.5px;background:#F1EEE8;color:var(--ink3);border-radius:5px;padding:1px 5px}
+  .tch .done{font-size:9.5px;background:var(--green);border-radius:5px;padding:1px 5px}
+  .tch .ck{font-size:10.5px;border-radius:8px;padding:3px 8px;color:var(--ink2);border:1px solid var(--line)}
+  .tch .ck.on{background:var(--green);border-color:var(--green);color:#fff}
+  .trow{border-bottom:1px solid var(--line2)}
+  .th{padding:11px 14px;gap:9px}
+  .th .nm{font-size:14px;font-weight:500;letter-spacing:-.1px}
+  .th .tm{font-size:10.5px;color:var(--ink3)}
+  .th .ar{font-size:8px;color:#B9C1CA}
+  .trow.open .th{background:#FAF9F6}
+  .trow .detail{padding:2px 14px 14px}
+
+  /* 弹层 */
+  .sheet{border-radius:20px 20px 0 0;box-shadow:0 -6px 30px rgba(20,30,40,.16)}
+  .sheet .sh{padding:15px 16px 11px;border-bottom:1px solid var(--line2)}
+  .sheet .sh .t{font-size:14.5px;font-weight:700;letter-spacing:-.2px}
+  .sheet .sh .c{font-size:12.5px;color:var(--ink3)}
+  .sheet .body{padding:14px 16px 6px}
+  .pickitem{border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:8px;font-size:14px;
+    font-weight:500}
+  .pickitem:active{background:#FAF9F6}
+  .pickitem .s{font-size:11px;color:var(--ink3);font-weight:400}
+  .pickitem .s.warnx{color:var(--warm)}
+
+  /* 位置选择器 */
+  .slot{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);background:var(--card);
+    border-radius:12px;padding:11px 12px;margin-bottom:8px;font-family:inherit;cursor:pointer;text-align:left}
+  .slot:active{background:#FAF9F6}
+  .slot .d{font-size:13px;font-weight:700;width:74px;flex:none;color:var(--ink)}
+  .slot .cur{flex:1;font-size:11.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .slot .go{font-size:11px;color:var(--pri);font-weight:600;flex:none}
+  .daybreak{font-size:11px;color:var(--ink3);letter-spacing:.6px;font-weight:600;margin:14px 0 7px}
+  .daybreak:first-child{margin-top:2px}
+
+  /* 导航 */
+  nav{border-top:1px solid var(--line);background:rgba(255,255,255,.94);box-shadow:0 -1px 12px rgba(20,30,40,.05)}
+  nav button{padding:8px 0 9px;font-size:10px;gap:2px;color:var(--ink3)}
+  nav button .ic{font-size:18px;line-height:1;transition:transform .15s ease}
+  nav button.on{color:var(--pri)}
+  nav button.on .ic{transform:translateY(-1px)}
+
+  .warnbar{background:#FBF0E6;border:1px solid #F0DAC7;color:#8A5A25;border-radius:12px;padding:11px 13px;
+    font-size:11.5px;margin-bottom:13px}
+  .warnbar code{background:#fff;border-radius:4px;padding:1px 4px;font-size:11px}
+  .warn{background:#FBF4E4;border:1px solid #EFE0BE;color:#8A6B2E;border-radius:11px}
+  .info{background:#EEF4F9;border:1px solid #D8E4EE;color:var(--pri);border-radius:11px;font-size:11.5px}
+  .loading{color:var(--ink3);font-size:12px}
+  .toast{border-radius:11px;background:#1B2430;font-size:12.5px;padding:10px 16px;
+    box-shadow:0 6px 20px rgba(20,30,40,.25)}
+
+  /* ==================== v3 字号放大 ====================
+     整体上调一档。所有可能被撑爆的地方都配了约束：
+     会换行的让它在框内换、单行的给省略号、按钮一律不收缩。 */
+  body{font-size:16px;padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+  .top .ttl{font-size:25px}
+  .top .sub{font-size:13px}
+  .top .ver{font-size:10px}
+
+  .sechead{margin:21px 0 10px}
+  .sechead h2{font-size:14px}
+  .sechead .meta{font-size:12px}
+
+  .weekbar{padding:11px 12px}
+  .weekbar .nav{width:34px;height:34px;font-size:17px}
+  .weekbar .mid{min-width:0}
+  .weekbar .rng{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .weekbar .tag{font-size:12px}
+
+  .stats{gap:8px}
+  .stat{padding:10px 6px}
+  .stat b{font-size:19px;line-height:1.3}
+  .stat span{font-size:12px;white-space:nowrap}
+
+  .dhead{padding:12px 14px 10px;gap:8px}
+  .dhead{cursor:pointer}
+  .dhead .dright{display:flex;align-items:center;gap:8px;flex:none}
+  .dhead .cnt{font-size:11.5px;color:var(--ink3);white-space:nowrap}
+  .dhead .cr{font-size:10px;color:#A7B2BE;width:10px;text-align:center;flex:none}
+  .day.folded .dhead{border-bottom:0}
+  .day.folded .meal{display:none}
+  .dhead .dn{font-size:15px}
+  .dhead .dd{font-size:11.5px}
+  .dhead .now{font-size:11px;padding:2px 7px}
+  .dhead .prog{font-size:11.5px;white-space:nowrap}
+
+  .meal{padding:12px 14px}
+  .mhead{gap:7px;margin-bottom:8px}
+  .mhead .mn{font-size:13.5px}
+  .mhead .lvl{font-size:11px;padding:2px 6px;white-space:nowrap}
+  .mhead .done{font-size:11px;padding:2px 6px;white-space:nowrap}
+  .mhead .add{width:27px;height:27px;font-size:17px;flex:none}
+  .mhead .ck{font-size:12px;padding:4px 9px;white-space:nowrap;flex:none}
+
+  .dishes{gap:7px}
+  .dish{padding:9px 11px;gap:8px}
+  .dish .nm{font-size:15px}
+  .dish .tm{font-size:12px;white-space:nowrap}
+  .dish .sw{font-size:15px;flex:none}
+
+  .btn{padding:14px;font-size:15.5px}
+  .search{padding:12px 13px;font-size:15px}
+  .filters{gap:8px}
+  .filters .chip{font-size:13.5px;padding:7px 13px;white-space:nowrap}
+
+  .rc{padding:13px 14px}
+  .rc .r1>div{min-width:0}
+  .rc .nm{font-size:16px;line-height:1.4}
+  .rc .mt{font-size:12.5px;line-height:1.6}
+  .rc .needs{font-size:12.5px;line-height:1.6}
+  .rc .put{font-size:12.5px;padding:6px 11px;white-space:nowrap}
+
+  .insp{padding:14px}
+  .insp .r1>div{min-width:0}
+  .insp .nm{font-size:16.5px;line-height:1.4}
+  .insp .meta{font-size:12.5px;line-height:1.6}
+  .insp .why{font-size:14px;line-height:1.7}
+  .insp .acts{gap:9px;margin-top:12px}
+  .insp .acts .a{font-size:13.5px;padding:9px 6px;white-space:nowrap}
+
+  .blk{font-size:14px;line-height:1.75}
+  .blk b{font-size:12px}
+  .blk ol,.blk ul{padding-left:19px}
+  .ref{font-size:12px;line-height:1.6;word-break:break-all}
+  .mini{font-size:13px;padding:7px 12px}
+  .sheetacts{gap:9px;margin-top:13px}
+
+  .logrow{padding:12px 13px;gap:10px}
+  .logrow .bx{width:22px;height:22px;border-radius:7px;font-size:14px;flex:none}
+  .logrow .t1{font-size:15px}
+  .logrow .t2{font-size:12.5px}
+  .logrow .r{font-size:12px;white-space:nowrap;flex:none}
+
+  .dsum{padding:17px}
+  .dsum .big{font-size:22px}
+  .dsum .big span{font-size:13px}
+  .dsum .row{gap:13px;font-size:13px;line-height:1.6}
+
+  .tch{padding:13px 14px;gap:8px}
+  .tch .mn{font-size:14.5px}
+  .tch .lvl{font-size:11px;padding:2px 6px;white-space:nowrap}
+  .tch .done{font-size:11px;padding:2px 6px;white-space:nowrap}
+  .tch .ck{font-size:12px;padding:4px 9px;white-space:nowrap;flex:none}
+  .th{padding:12px 14px;gap:8px}
+  .th .nm{font-size:15.5px}
+  .th .tm{font-size:12px;white-space:nowrap;flex:none}
+  .th .ar{font-size:10px;width:11px;flex:none}
+
+  .sheet .sh .t{font-size:16px}
+  .sheet .sh .c{font-size:14px}
+  .pickitem{font-size:15.5px;padding:13px 14px}
+  .pickitem>span:first-child{min-width:0}
+  .pickitem .s{font-size:12.5px}
+
+  .slot{padding:12px 13px}
+  .slot .d{font-size:14.5px;width:78px}
+  .slot .cur{font-size:13px}
+  .slot .go{font-size:12.5px;white-space:nowrap}
+  .daybreak{font-size:12px;margin:15px 0 8px}
+
+  nav button{padding:9px 0 10px;font-size:11.5px}
+  nav button .ic{font-size:19px}
+
+  .warnbar{font-size:13px;line-height:1.65}
+  .warnbar code{font-size:12px}
+  .info{font-size:13px;line-height:1.6}
+  .warn{font-size:13px;line-height:1.6}
+  .loading{font-size:13.5px}
+  .toast{font-size:14px;padding:11px 17px}
+
+  /* 采购清单行 */
+  .shoprow{display:flex;align-items:center;gap:9px;padding:7px 0}
+  .shopbx{width:19px;height:19px;border-radius:5px;border:1.5px solid #CBD2DA;flex:none;
+    display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;color:#fff;line-height:1}
+  .shopnm{flex:1 1 auto;min-width:0;font-size:15px;line-height:1.5}
+  .shopcnt{color:var(--warm);font-size:12.5px;margin-left:3px}
+  .shopmore{margin-left:auto;flex:0 0 auto;max-width:40%;font-size:11.5px;color:#A7B0BA;text-align:right;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shoprow[data-have]{opacity:.45;text-decoration:line-through}
+  .shoprow[data-have] .shopbx{background:var(--green);border-color:var(--green);text-decoration:none}
+
+  /* 小徽标 */
+  .rclib{font-size:11.5px;color:var(--ink3);font-weight:400}
+  .insp .arw{font-size:13px;color:var(--ink3);flex:none}
+  .logrow>div{min-width:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div>
+      <div class="ttl" id="ttl">这周备菜</div>
+      <div class="sub" id="sub">一周 14 顿，蛋白 · 纤维 · 碳水配齐</div>
+    </div>
+    <div class="ver" id="ver"></div>
+  </div>
+  <div id="view"></div>
+</div>
+
+<nav>
+  <div class="in">
+    <button data-tab="today" class="on"><span class="ic">◉</span>今天</button>
+    <button data-tab="week"><span class="ic">▤</span>本周</button>
+    <button data-tab="recipes"><span class="ic">≡</span>菜谱</button>
+    <button data-tab="insp"><span class="ic">✳</span>灵感</button>
+    <button data-tab="log"><span class="ic">✓</span>记录</button>
+  </div>
+</nav>
+
+<div class="mask" id="mask"></div>
+<div class="sheet" id="sheet">
+  <div class="sh"><span class="t" id="sheetT"></span><button class="c" data-act="closeSheet">关闭</button></div>
+  <div class="body" id="sheetB"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   这周备菜 · 一周推荐版
+   ------------------------------------------------------------
+   跟老版「今天这顿」(shingyscorpio/meals) 的关系：
+   · 菜谱库：从老仓复制了一份到本仓（seed-recipes.json），以后各改各的
+   · 每日灵感：不复制，跨域读老仓 recs.json（CORS 已开 *），那边更新这边跟着变
+   · 本版没有「冰箱」页，也不记库存；重点是「先把一周排好」
+   推荐规则：
+   · 每天两顿，早饭简单、晚饭稍复杂
+   · 每顿三道：蛋白 + 纤维 + 碳水，配齐才算一顿
+   · 一周内同一道菜不重复（池子不够才允许复用）
+   ============================================================ */
+
+var BUILD = '2026-12-04 22:26';
+var KEY = 'week.demo.v3';
+var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
+var SRC_SEED = './seed-recipes.json';
+
+var CATN = {protein:'蛋白', fiber:'纤维', carb:'碳水'};
+var CATCLS = {protein:'p', fiber:'f', carb:'c'};
+var CATWORD = {protein:'catp', fiber:'catf', carb:'catc'};
+var DEVN = {microwave:'微波', airfryer:'空气炸锅', water:'水锅', pan:'炒锅', steamer:'蒸屉', pre:'现成', none:'免火'};
+
+/* 英文食材 key → 中文名，只为把本地菜谱的 needs 显示出来 */
+var ING = {
+  egg:'蛋', yogurt:'酸奶', fruit:'水果', spinach:'菠菜', mushroom:'口蘑', shiitake:'干香菇', okra:'秋葵',
+  waterSpinach:'空心菜', lettuce:'生菜', cucumber:'黄瓜', carrot:'胡萝卜', zucchini:'西葫芦',
+  tomato:'番茄', greenPepper:'青椒', choySum:'菜心', broccoli:'西兰花', chrysanthemum:'茼蒿',
+  woodEar:'木耳', potato:'土豆', pumpkin:'南瓜', onion:'洋葱', corn:'玉米', sweetPotato:'红薯',
+  purpleSweetPotato:'紫薯', yam:'山药', chickpea:'鹰嘴豆', mixedGrain:'杂粮米', bread:'全麦面包',
+  mantou:'全麦馒头', oats:'燕麦片', milk:'牛奶', beef:'牛里脊', chickenBreast:'鸡胸',
+  chickenThigh:'鸡腿肉', pork:'猪里脊', porkMince:'猪肉末', tofuSoft:'嫩豆腐', tofuFirm:'老豆腐', nuts:'坚果',
+  chia:'奇亚籽', cilantro:'香菜', passionFruit:'百香果', wonton:'小馄饨',
+  pancake:'手抓饼',
+  cabbage:'包菜', yuChoy:'油菜', eggplant:'茄子', enoki:'金针菇', nori:'海苔', shiitakeFresh:'香菇',
+  porkBelly:'五花肉', bacon:'培根', pasta:'意面',
+  rice:'米饭', luncheon:'午餐肉'
+};
+
+/* ---------- 小工具 ---------- */
+function pad(n){ return String(n).padStart(2, '0'); }
+function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function parseYmd(s){ var a = String(s).split('-'); return new Date(Number(a[0]), Number(a[1])-1, Number(a[2])); }
+function mondayOf(d){
+  var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  var w = x.getDay(), back = (w === 0) ? 6 : w - 1;
+  x.setDate(x.getDate() - back);
+  return x;
+}
+function addDays(d, n){ var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+function todayYmd(){ return ymd(new Date()); }
+var WK = ['周日','周一','周二','周三','周四','周五','周六'];
+function dowName(s){ return WK[parseYmd(s).getDay()]; }
+function mdText(s){ var d = parseYmd(s); return (d.getMonth()+1) + '/' + d.getDate(); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function pickOne(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._tm); t._tm = setTimeout(function(){ t.classList.remove('on'); }, 1800);
+}
+
+/* ---------- 状态 ---------- */
+function defaults(){
+  return {
+    v: 3,
+    anchor: ymd(mondayOf(new Date())),
+    plan: {},          /* 'YYYY-MM-DD' : { b:[key,key,key], d:[key,key,key] } */
+    done: {},          /* 'YYYY-MM-DD.b' / '.d' : 1 */
+    weekHave: {},      /* 采购勾选，只记本周 */
+    lib: [],           /* 自己收进菜谱的菜 */
+    fold: {},          /* 收起来的天，按日期记 */
+    open: {}
+  };
+}
+function load(){
+  var d = defaults();
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(!raw) return d;
+    var s = JSON.parse(raw);
+    if(!s || s.v !== 3) return d;
+    Object.keys(d).forEach(function(k){ if(s[k] == null) s[k] = d[k]; });
+    return s;
+  }catch(e){ return d; }
+}
+var state = load();
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){ toast('存不下了，清一清浏览器数据'); }
+}
+
+/* ---------- 菜谱数据 ---------- */
+var DISHES = {};
+var BYCAT = {protein: [], fiber: [], carb: []};
+var DATA = { seedAt: '', recsAt: '', ready: false, err: '', demoSeed: false, demoRecs: false };
+
+function dishBase(x){
+  var needs = (x.needs || []).map(function(k){ return ING[k] || k; });
+  var prep = (x.prep || []).map(function(p){
+    if(typeof p === 'string') return p;
+    return (p && p.min ? '约 ' + p.min + ' 分钟：' : '') + String((p && p.text) || '');
+  }).filter(Boolean);
+  return {
+    key: 'b:' + x.id, src: 'base', id: x.id, n: x.n,
+    cat: x.cat || '', cuisine: x.cuisine || '',
+    hand: x.hand || 0, wall: x.wall || 0,
+    vessel: x.vessel || '', fire: x.fire || '', lv: x.lv || '',
+    needs: needs, prep: prep,
+    steps: x.m ? String(x.m)
+      .replace(/\n\s*(?=\d+\s*[.、．)）])/g, '。')   /* 「换行 + 序号」先变成句号，下面才能切开 */
+      .split(/[。；;]\s*/)
+      .map(function(s){
+        /* 原文自带「1.」「2、」这类序号，跟 <ol> 的编号会叠成两层，去掉 */
+        return s.replace(/^\s*\d+\s*[.、．)）]\s*/, '').trim();
+      }).filter(Boolean) : [],
+    ref: null, why: ''
+  };
+}
+function dishRec(x){
+  return {
+    key: 'r:' + x.id, src: 'rec', id: x.id, n: x.n,
+    cat: x.cat || '', cuisine: x.cuisine || '',
+    hand: x.hand || 0, wall: x.wall || x.cook || 0,
+    vessel: x.vessel || '', fire: x.fire || '', lv: x.lv || '',
+    needs: (x.needs || []).map(String),
+    prep: (x.prep || []).map(String),
+    steps: (x.steps || []).map(String),
+    ref: x.ref || null, why: x.why || '',
+    method: x.method || '', prepMin: x.prepMin || 0
+  };
+}
+function buildAll(seedDoc, recsDoc){
+  DISHES = {};
+  if(seedDoc && seedDoc.data && seedDoc.data.recipes){
+    DATA.seedAt = (seedDoc.at || '').slice(0, 10);
+    seedDoc.data.recipes.forEach(function(x){
+      var d = dishBase(x);
+      DISHES[d.key] = d;
+    });
+  }
+  if(recsDoc && recsDoc.recs){
+    DATA.recsAt = recsDoc.at || '';
+    recsDoc.recs.forEach(function(x){
+      var d = dishRec(x);
+      if(!DISHES[d.key]) DISHES[d.key] = d;
+    });
+  }
+  BYCAT = {protein: [], fiber: [], carb: []};
+  Object.keys(DISHES).forEach(function(k){
+    var d = DISHES[k];
+    if(d.src !== 'base') return;      /* 自动排周只用本地菜谱库；灵感和自己收的另外处理 */
+    if(BYCAT[d.cat]) BYCAT[d.cat].push(d);
+  });
+  DATA.ready = true;
+}
+
+var RAW = {seed: null, recs: null};
+/* 自己收进菜谱的菜，也能参与排周和换菜 */
+function mergeLib(){
+  (state.lib || []).forEach(function(it){
+    if(!it || !it.key || DISHES[it.key]) return;
+    DISHES[it.key] = it;
+    if(it.cat && BYCAT[it.cat]) BYCAT[it.cat].push(it);
+  });
+}
+/* 某一分类的全部候选（本地库 + 灵感 + 自己收的） */
+function allOf(cat){
+  return Object.keys(DISHES).map(function(k){ return DISHES[k]; })
+    .filter(function(x){ return x.cat === cat; });
+}
+function fetchJSON(url){
+  return fetch(url, {cache: 'no-store'}).then(function(r){
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  });
+}
+function cached(url, ck){
+  var c = null;
+  try{ c = JSON.parse(localStorage.getItem(ck) || 'null'); }catch(e){ c = null; }
+  return fetchJSON(url).then(function(d){
+    try{ localStorage.setItem(ck, JSON.stringify({t: Date.now(), d: d})); }catch(e){}
+    return d;
+  }).catch(function(){ return (c && c.d) ? c.d : null; });
+}
+/* ============================================================
+   ▼▼▼ 示例数据 开始（上线前整段删除）▼▼▼
+   只在本机读不到 seed-recipes.json / recs.json 时启用，
+   真数据一到就自动失效，不会和线上菜谱混在一起。
+   ============================================================ */
+var DEMO_SEED = { at: '示例', v: 'demo', data: { recipes: [
+  { id:'d01', n:'番茄滑蛋', cat:'protein', cuisine:'家常', hand:6, wall:8, vessel:'pan', fire:'中火', lv:'L1',
+    needs:['鸡蛋','番茄'], prep:[{min:5,text:'番茄切块、鸡蛋打散，可提前一晚备好'}],
+    m:'番茄切滚刀块，鸡蛋加少许盐打散\n1. 热锅多油，倒入蛋液，半凝固就盛出\n2. 底油下番茄炒出汁，加半勺糖、少许盐\n3. 倒回鸡蛋翻匀，撒葱花出锅' },
+  { id:'d02', n:'香煎鸡腿排', cat:'protein', cuisine:'西式', hand:8, wall:15, vessel:'pan', fire:'中小火', lv:'L2',
+    needs:['鸡腿','蒜'], prep:[{min:10,text:'去骨腌好冷藏，第二天直接下锅煎'}],
+    m:'鸡腿去骨，用刀背敲松\n1. 加盐、黑胡椒、蒜末、少许生抽腌 10 分钟\n2. 皮朝下冷锅下，中小火煎 6 分钟逼出油\n3. 翻面再煎 4 分钟，静置 2 分钟切条' },
+  { id:'d03', n:'肉末蒸蛋', cat:'protein', cuisine:'家常', hand:7, wall:14, vessel:'steamer', fire:'中火', lv:'L2',
+    needs:['鸡蛋','猪肉末','小葱'], prep:[],
+    m:'鸡蛋 2 个加 1.5 倍温水打匀，过筛去泡\n1. 盖上盘子中火蒸 8 分钟\n2. 肉末用少许油炒散，加生抽、蚝油调味\n3. 铺在蒸蛋上，撒葱花再焖 1 分钟' },
+  { id:'d04', n:'蒜香虾仁', cat:'protein', cuisine:'家常', hand:7, wall:10, vessel:'pan', fire:'大火', lv:'L1',
+    needs:['虾','蒜'], prep:[{min:8,text:'虾仁解冻去虾线，厨房纸吸干'}],
+    m:'虾仁用盐、白胡椒、少许淀粉抓匀\n1. 热锅下黄油，蒜末炒香\n2. 虾仁下锅大火 1 分半，变色即翻面\n3. 淋少许料酒，撒黑胡椒出锅' },
+  { id:'d05', n:'豉汁蒸排骨', cat:'protein', cuisine:'粤式', hand:9, wall:20, vessel:'steamer', fire:'大火', lv:'L2',
+    needs:['排骨','豆豉','蒜'], prep:[],
+    m:'排骨剁小块，冷水泡 20 分钟去血水\n1. 加豆豉、蒜末、生抽、蚝油、少许糖、淀粉抓匀\n2. 铺平大火蒸 15 分钟\n3. 撒葱花出锅' },
+  { id:'d16', n:'水煮蛋', cat:'protein', cuisine:'家常', hand:1, wall:9, vessel:'water', fire:'中火', lv:'L1',
+    needs:['鸡蛋'], prep:[],
+    m:'冷水下锅，水开计时 7 分钟\n1. 捞出过凉水，好剥壳' },
+  { id:'d17', n:'香煎豆腐', cat:'protein', cuisine:'家常', hand:6, wall:12, vessel:'pan', fire:'中火', lv:'L2',
+    needs:['北豆腐','小葱'], prep:[],
+    m:'豆腐切 1.5cm 厚片，厨房纸吸干\n1. 平底锅少油，中火煎至两面金黄\n2. 淋生抽、少许糖，撒葱花' },
+
+  { id:'d06', n:'蒜蓉西兰花', cat:'fiber', cuisine:'家常', hand:5, wall:6, vessel:'water', fire:'大火', lv:'L1',
+    needs:['西兰花','蒜'], prep:[{min:4,text:'西兰花掰小朵泡盐水洗净'}],
+    m:'西兰花焯水 1 分钟，捞出过凉\n1. 热锅下油，蒜末炒香\n2. 下西兰花大火翻炒 1 分钟\n3. 加盐调味出锅' },
+  { id:'d07', n:'手撕包菜', cat:'fiber', cuisine:'湘式', hand:6, wall:9, vessel:'pan', fire:'大火', lv:'L1',
+    needs:['包菜','蒜','干辣椒'], prep:[],
+    m:'包菜手撕成片，洗净控干\n1. 热锅冷油下蒜片、干辣椒段\n2. 下包菜大火快炒 2 分钟\n3. 沿锅边淋生抽、少许醋，加盐出锅' },
+  { id:'d08', n:'凉拌黄瓜', cat:'fiber', cuisine:'家常', hand:4, wall:5, vessel:'none', fire:'无', lv:'L1',
+    needs:['黄瓜','蒜'], prep:[{min:3,text:'黄瓜拍好冷藏，吃前调味'}],
+    m:'黄瓜拍裂切段，加盐腌 5 分钟倒掉水\n1. 加蒜末、生抽、香醋、少许糖、香油拌匀\n2. 撒白芝麻' },
+  { id:'d09', n:'清炒油麦菜', cat:'fiber', cuisine:'家常', hand:5, wall:7, vessel:'pan', fire:'大火', lv:'L1',
+    needs:['油麦菜','蒜'], prep:[],
+    m:'油麦菜洗净切段，控干水\n1. 热锅下油，蒜末爆香\n2. 下菜大火翻炒 40 秒\n3. 加盐、少许蚝油出锅' },
+  { id:'d10', n:'干煸四季豆', cat:'fiber', cuisine:'川式', hand:8, wall:13, vessel:'pan', fire:'中火', lv:'L2',
+    needs:['四季豆','蒜','猪肉末'], prep:[],
+    m:'四季豆掐头去尾，掰成段\n1. 宽油中火把四季豆煸到起皱，捞出\n2. 底油炒肉末、蒜末、干辣椒\n3. 倒回四季豆，加生抽、盐翻匀' },
+
+  { id:'d11', n:'杂粮饭', cat:'carb', cuisine:'家常', hand:1, wall:0, vessel:'none', fire:'无', lv:'L1',
+    needs:['大米','糙米','藜麦'], prep:[{min:0,text:'一次煮三份，分装冷冻，微波 3 分钟'}],
+    m:'糙米提前泡 2 小时\n1. 大米、糙米、藜麦按 2:1:0.5 混匀\n2. 水比平时多一成，正常煮饭' },
+  { id:'d12', n:'蒸红薯', cat:'carb', cuisine:'家常', hand:1, wall:0, vessel:'steamer', fire:'中火', lv:'L1',
+    needs:['红薯'], prep:[{min:0,text:'多蒸几个，冷藏三天内吃完'}],
+    m:'红薯洗净不去皮\n1. 上锅蒸 25 分钟，筷子能戳透即可' },
+  { id:'d13', n:'全麦馒头', cat:'carb', cuisine:'家常', hand:1, wall:0, vessel:'none', fire:'无', lv:'L1',
+    needs:['全麦馒头'], prep:[],
+    m:'馒头冷藏解冻\n1. 表面喷点水，微波 40 秒或蒸 3 分钟' },
+  { id:'d14', n:'番茄鸡蛋面', cat:'carb', cuisine:'家常', hand:6, wall:12, vessel:'water', fire:'中火', lv:'L2',
+    needs:['挂面','鸡蛋','番茄'], prep:[],
+    m:'番茄切块，鸡蛋打散\n1. 热锅炒蛋盛出\n2. 下番茄炒出汁，加两碗水烧开\n3. 下挂面煮 3 分钟，倒回鸡蛋，加盐调味' },
+  { id:'d15', n:'玉米', cat:'carb', cuisine:'家常', hand:1, wall:0, vessel:'water', fire:'中火', lv:'L1',
+    needs:['玉米'], prep:[],
+    m:'玉米剥皮留一层内衣\n1. 冷水下锅煮 10 分钟' }
+] } };
+
+var DEMO_RECS = { at: '示例', recs: [
+  { id:'x01', n:'柠檬手撕鸡', cat:'protein', cuisine:'云南', method:'凉拌', cook:12, hand:6, wall:12,
+    needs:['鸡胸','柠檬','小米椒','香菜'], prep:['鸡胸冷水下锅煮 10 分钟，关火焖 5 分钟','柠檬挤汁、小米椒切圈'],
+    steps:['鸡胸放凉后顺纹撕成条','柠檬汁、鱼露、糖、小米椒调汁','浇在鸡丝上，撒香菜和花生碎'],
+    why:'天热吃不下饭的时候，酸辣最开胃，蛋白质也够。',
+    ref:{ plat:'下厨房', title:'柠檬手撕鸡', author:'示例作者' } },
+  { id:'x02', n:'口蘑炒芦笋', cat:'fiber', cuisine:'家常', method:'快炒', cook:8, hand:5, wall:8,
+    needs:['口蘑','芦笋','蒜'], prep:['芦笋削去老根，切斜段'],
+    steps:['口蘑切片干锅煸出香','下油和蒜末，倒芦笋大火 1 分钟','加盐、黑胡椒出锅'],
+    why:'纤维高、热量低，配肉菜刚好解腻，八分钟能上桌。',
+    ref:{ plat:'下厨房', title:'口蘑炒芦笋', author:'示例作者' } },
+  { id:'x03', n:'南瓜小米粥', cat:'carb', cuisine:'家常', method:'煮', cook:5, hand:2, wall:5,
+    needs:['南瓜','小米'], prep:['南瓜切块蒸熟压泥，分装冷冻'],
+    steps:['小米淘净，加 8 倍水煮 15 分钟','加南瓜泥搅匀，再煮 3 分钟'],
+    why:'暖胃、好消化，血糖升得比白粥慢，当早餐主食很稳。',
+    ref:{ plat:'下厨房', title:'南瓜小米粥', author:'示例作者' } }
+] };
+/* ▲▲▲ 示例数据 结束 ▲▲▲ */
+
+function loadData(){
+  return Promise.all([cached(SRC_SEED, 'wk2.seed'), cached(SRC_RECS, 'wk2.recs')]).then(function(a){
+    var seed = a[0], recs = a[1];
+    var seedOk = seed && seed.data && seed.data.recipes && seed.data.recipes.length;
+    var recsOk = recs && recs.recs && recs.recs.length;
+    /* 示例数据整段删掉后，这两行会自动跳过，不会报错 */
+    if(!seedOk && typeof DEMO_SEED !== 'undefined'){ seed = DEMO_SEED; DATA.demoSeed = true; }
+    if(!recsOk && typeof DEMO_RECS !== 'undefined'){ recs = DEMO_RECS; DATA.demoRecs = true; }
+    RAW.seed = seed; RAW.recs = recs;
+    buildAll(seed, recs);
+    mergeLib();
+    if(!Object.keys(DISHES).length) DATA.err = '菜谱库没读到';
+  });
+}
+
+/* ---------- 自己收的菜谱 ---------- */
+function inLib(x){
+  if(!x) return false;
+  return (state.lib || []).some(function(i){ return i.id === x.id; });
+}
+function saveLib(key){
+  var x = DISHES[key];
+  if(!x) return;
+  if(inLib(x)){ toast('已经在菜谱里了'); return; }
+  var copy = JSON.parse(JSON.stringify(x));
+  copy.id = x.id || ('u' + Date.now());
+  copy.key = 'u:' + copy.id;
+  copy.src = 'lib';
+  state.lib.push(copy);
+  save();
+  buildAll(RAW.seed, RAW.recs);
+  mergeLib();
+  render();
+  toast('已收进菜谱');
+}
+
+/* ============================================================
+   推荐引擎
+   早：蛋白挑动手少的，碳水挑现成/微波的，纤维挑凉拌免火的
+   晚：蛋白挑要动火、费点工夫的，纤维挑下锅炒的，碳水不设限
+   一周 42 道不重复，同一天两顿也不撞
+   ============================================================ */
+function tierBP(x){ return x.hand <= 8 && x.wall <= 14; }
+function tierBC(x){ return x.wall <= 6; }
+function tierBF(x){ return x.hand <= 6 && x.wall <= 10; }
+function tierDP(x){ return x.wall >= 12 || x.hand >= 10; }
+function tierDF(x){ return ['pan','water','airfryer','steamer'].indexOf(x.vessel) >= 0 && x.wall >= 6; }
+function anyT(){ return true; }
+
+function takeFrom(list, used, tierFn){
+  var a = list.filter(function(x){ return tierFn(x) && !used[x.key]; });
+  if(!a.length) a = list.filter(function(x){ return !used[x.key]; });
+  if(!a.length) a = list;            /* 池子真不够，允许重复 */
+  return pickOne(a);
+}
+function genMeal(kind, used){
+  var p = takeFrom(BYCAT.protein, used, kind === 'b' ? tierBP : tierDP);
+  used[p.key] = 1;
+  var f = takeFrom(BYCAT.fiber, used, kind === 'b' ? tierBF : tierDF);
+  used[f.key] = 1;
+  var c = takeFrom(BYCAT.carb, used, kind === 'b' ? tierBC : anyT);
+  used[c.key] = 1;
+  return [p.key, f.key, c.key];
+}
+function genWeek(anchor){
+  var used = {}, out = {}, a = parseYmd(anchor);
+  if(!BYCAT.protein.length || !BYCAT.fiber.length || !BYCAT.carb.length) return {};
+  for(var i = 0; i < 7; i++){
+    var d = ymd(addDays(a, i));
+    out[d] = { b: genMeal('b', used), d: genMeal('d', used) };
+  }
+  return out;
+}
+function planHealthy(){
+  var days = weekDays();
+  for(var i = 0; i < days.length; i++){
+    var w = state.plan[days[i]];
+    if(!w) return false;
+    for(var j = 0; j < 2; j++){
+      var a = w[j ? 'd' : 'b'];
+      if(!a || !a.length) return false;
+      var ok = a.some(function(k){ return !!DISHES[k]; });
+      if(!ok) return false;
+    }
+  }
+  return true;
+}
+/* 灵感菜每天会变，消失的那道就从周计划里滑掉，并用同类菜补回，不因此重排整周 */
+function prunePlan(){
+  var changed = false;
+  weekDays().forEach(function(d){
+    var w = state.plan[d];
+    if(!w) return;
+    ['b', 'd'].forEach(function(m){
+      var a = w[m];
+      if(!a) return;
+      var kept = a.filter(function(k){ return !!DISHES[k]; });
+      if(kept.length === a.length) return;
+      ['protein', 'fiber', 'carb'].forEach(function(cat){
+        var has = kept.some(function(k){ return DISHES[k] && DISHES[k].cat === cat; });
+        if(has) return;
+        var pool = (BYCAT[cat] || []).filter(function(x){ return kept.indexOf(x.key) < 0; });
+        if(pool.length) kept.push(pickOne(pool).key);
+      });
+      w[m] = kept; changed = true;
+    });
+  });
+  return changed;
+}
+function ensurePlan(){
+  if(!Object.keys(DISHES).length) return;   /* 数据还没到，等下一轮 render */
+  var pruned = prunePlan();
+  if(!planHealthy()){
+    var g = genWeek(state.anchor);
+    Object.keys(g).forEach(function(k){ state.plan[k] = g[k]; });
+    save();
+  }else if(pruned){ save(); }
+}
+
+/* ---------- 周计算 / 统计 ---------- */
+function weekDays(){
+  var a = parseYmd(state.anchor), out = [];
+  for(var i = 0; i < 7; i++) out.push(ymd(addDays(a, i)));
+  return out;
+}
+function weekStats(){
+  var days = weekDays(), p = 0, f = 0, c = 0, dn = 0, dish = 0;
+  days.forEach(function(d){
+    ['b','d'].forEach(function(m){
+      if(state.done[d + '.' + m]) dn++;
+      ((state.plan[d] || {})[m] || []).forEach(function(k){
+        var x = DISHES[k]; if(!x) return;
+        dish++;
+        if(x.cat === 'protein') p++;
+        else if(x.cat === 'fiber') f++;
+        else if(x.cat === 'carb') c++;
+      });
+    });
+  });
+  return {p: p, f: f, c: c, done: dn, dish: dish};
+}
+
+/* ---------- 采购（不记库存，只把这周食材合起来） ---------- */
+var GROUPS = [
+  ['蔬菜', ['菜','菠','芹','韭','葱','瓜','茄','椒','萝卜','番茄','土豆','薯','山药','藕','笋','豆角','豆芽','玉米','南瓜','西兰花','花菜','莴','芥','茼','秋葵','洋葱']],
+  ['肉禽蛋', ['肉','鸡','鸭','牛','猪','羊','排骨','培根','火腿','蛋','香肠','午餐肉','虾']],
+  ['水产', ['鱼','虾','蟹','贝','蛤','鱿','海参','紫菜','海苔']],
+  ['豆乳芝士', ['豆腐','豆干','豆皮','腐竹','奶','芝士','乳酪','酸奶','黄油','奶油','豆浆']],
+  ['菌菇干货', ['菇','耳','菌','银耳','干贝','木耳']],
+  ['主食粮油', ['米','饭','面','粉','馒头','面包','燕麦','麦','吐司','意面','粉丝','年糕','饼','馄饨','饺','藜麦','奇亚籽','鹰嘴豆']],
+  ['调味其他', []]
+];
+function groupOf(name){
+  var s = String(name || '');
+  for(var i = 0; i < GROUPS.length; i++){
+    for(var j = 0; j < GROUPS[i][1].length; j++){
+      if(s.indexOf(GROUPS[i][1][j]) >= 0) return GROUPS[i][0];
+    }
+  }
+  return '调味其他';
+}
+var PANTRY_WORDS = ['盐','油','生抽','老抽','酱油','醋','糖','料酒','胡椒','淀粉','蜂蜜','蒜','姜',
+                    '孜然','辣椒粉','芝麻','香油','蚝油','味淋','芥末','蛋黄酱'];
+function isPantry(name){
+  for(var i = 0; i < PANTRY_WORDS.length; i++){ if(String(name).indexOf(PANTRY_WORDS[i]) >= 0) return true; }
+  return false;
+}
+function weekShopping(){
+  var map = {}, order = [];
+  weekDays().forEach(function(d){
+    ['b','d'].forEach(function(m){
+      ((state.plan[d] || {})[m] || []).forEach(function(k){
+        var x = DISHES[k]; if(!x) return;
+        (x.needs || []).forEach(function(raw){
+          var name = String(raw || '').trim();
+          if(!name) return;
+          if(!map[name]){
+            map[name] = {name: name, group: groupOf(name), dishes: [], cnt: 0,
+                         pantry: isPantry(name), have: !!state.weekHave[name]};
+            order.push(name);
+          }
+          map[name].cnt++;
+          if(map[name].dishes.indexOf(x.n) < 0) map[name].dishes.push(x.n);
+        });
+      });
+    });
+  });
+  return order.map(function(n){ return map[n]; });
+}
+
+/* ---------- 视图 ---------- */
+var TABS = ['today', 'week', 'recipes', 'insp', 'log'];
+var view = 'today';
+function viewFromHash(){
+  var h = String(location.hash || '').replace('#', '');
+  return TABS.indexOf(h) >= 0 ? h : 'today';
+}
+function setHash(v){ if(location.hash.replace('#','') !== v){ history.replaceState(null, '', '#' + v); } }
+var filt = {cat: '', q: ''};
+
+function openSheet(title, html){
+  document.getElementById('sheetT').textContent = title;
+  document.getElementById('sheetB').innerHTML = html;
+  document.getElementById('sheet').classList.add('on');
+  document.getElementById('mask').classList.add('on');
+}
+function closeSheet(){
+  document.getElementById('sheet').classList.remove('on');
+  document.getElementById('mask').classList.remove('on');
+}
+
+function showDish(key){
+  var x = DISHES[key];
+  if(!x) return;
+  var h = '';
+  h += '<div class="blk"><b>' + (CATN[x.cat] || '') + (x.cuisine ? ' · ' + esc(x.cuisine) : '') +
+       (x.wall ? ' · 约 ' + x.wall + ' 分钟' : '') +
+       (x.vessel ? ' · ' + (DEVN[x.vessel] || x.vessel) : '') + '</b>' +
+       (x.why ? esc(x.why) : '') + '</div>';
+  if(x.needs && x.needs.length) h += '<div class="blk"><b>食材</b>' + esc(x.needs.join('、')) + '</div>';
+  if(x.prep && x.prep.length){
+    h += '<div class="blk"><b>可以提前做</b><ul>' +
+      x.prep.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></div>';
+  }
+  if(x.steps && x.steps.length){
+    h += '<div class="blk"><b>做法</b><ol>' +
+      x.steps.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ol></div>';
+  }
+  if(x.ref){
+    h += '<div class="ref">出处：' + esc(x.ref.plat || '') + ' · ' +
+      (x.ref.url ? '<a href="' + esc(x.ref.url) + '" target="_blank" rel="noopener">' + esc(x.ref.title || '原链接') + '</a>'
+                 : esc(x.ref.title || '')) +
+      (x.ref.author ? ' · ' + esc(x.ref.author) : '') + '</div>';
+  }
+  h += '<div class="sheetacts">' +
+    '<button class="mini plain" data-act="placeDish" data-k="' + key + '">排进某天</button>' +
+    (x.src !== 'base' ? '<button class="mini plain" data-act="saveLib" data-k="' + key + '">' +
+      (inLib(x) ? '已收进菜谱' : '收进菜谱') + '</button>' : '') +
+    '</div>';
+  openSheet(x.n, h);
+}
+
+/* ---------- 排菜的统一入口 ---------- */
+function usedInWeek(){
+  var used = {};
+  weekDays().forEach(function(d){
+    ['b','d'].forEach(function(m){
+      ((state.plan[d] || {})[m] || []).forEach(function(k){ used[k] = 1; });
+    });
+  });
+  return used;
+}
+function planReplace(d, m, cat, key){
+  var w = state.plan[d] || (state.plan[d] = {});
+  var arr = (w[m] || []).slice(), i = -1;
+  arr.forEach(function(k, n){ if(DISHES[k] && DISHES[k].cat === cat) i = n; });
+  if(i >= 0) arr[i] = key; else arr.push(key);
+  w[m] = arr; save();
+}
+function planAppend(d, m, key){
+  var w = state.plan[d] || (state.plan[d] = {});
+  var arr = (w[m] || []).slice();
+  if(arr.indexOf(key) >= 0) return false;
+  arr.push(key); w[m] = arr; save(); return true;
+}
+/* 排进：这一顿已有同分类的就替换，没有就加上 */
+function planPut(d, m, key){
+  var x = DISHES[key];
+  if(!x) return;
+  if(x.cat) planReplace(d, m, x.cat, key); else planAppend(d, m, key);
+}
+
+/* ---------- 换一道：同分类全部候选，按「本周没用过」优先 ---------- */
+function sheetSwap(d, m, cat){
+  var used = usedInWeek();
+  var cur = '';
+  ((state.plan[d] || {})[m] || []).forEach(function(k){ if(DISHES[k] && DISHES[k].cat === cat) cur = k; });
+  var list = allOf(cat);
+  list.sort(function(a, b){
+    return (used[a.key] ? 1 : 0) - (used[b.key] ? 1 : 0) || (a.wall || 0) - (b.wall || 0);
+  });
+  var h = '';
+  if(!list.length){ h = '<div class="loading">这一类还没有别的菜</div>'; }
+  list.forEach(function(x){
+    var tag = x.key === cur ? '当前' : (used[x.key] ? '本周有' : '换');
+    h += '<button class="pickitem" data-act="swapTo" data-d="' + d + '" data-m="' + m +
+      '" data-cat="' + cat + '" data-k="' + x.key + '">' +
+      '<span>' + esc(x.n) + '<span class="s"> · ' + (x.wall ? x.wall + ' 分钟' : '现成') + '</span></span>' +
+      '<span class="s' + (x.key === cur ? '' : used[x.key] ? ' warnx' : '') + '">' + tag + '</span></button>';
+  });
+  openSheet('换一道' + (CATN[cat] || ''), h);
+}
+
+/* ---------- 加一道：从全部菜谱里挑，追加到这一顿 ---------- */
+function sheetAdd(d, m){
+  var inMeal = {};
+  ((state.plan[d] || {})[m] || []).forEach(function(k){ inMeal[k] = 1; });
+  var used = usedInWeek();
+  var list = Object.keys(DISHES).map(function(k){ return DISHES[k]; })
+    .filter(function(x){ return !inMeal[x.key]; });
+  list.sort(function(a, b){
+    var ca = ['protein','fiber','carb'].indexOf(a.cat), cb = ['protein','fiber','carb'].indexOf(b.cat);
+    return (ca - cb) || (a.wall || 0) - (b.wall || 0);
+  });
+  var h = '';
+  list.forEach(function(x){
+    h += '<button class="pickitem" data-act="addTo" data-d="' + d + '" data-m="' + m + '" data-k="' + x.key + '">' +
+      '<span><span class="dot ' + (CATCLS[x.cat] || '') + '" style="margin-right:7px"></span>' +
+      esc(x.n) + '<span class="s"> · ' + (CATN[x.cat] || '') + (x.wall ? ' · ' + x.wall + ' 分钟' : '') + '</span></span>' +
+      '<span class="s' + (used[x.key] ? ' warnx' : '') + '">' + (used[x.key] ? '本周有' : '加') + '</span></button>';
+  });
+  if(!list.length) h = '<div class="loading">没有可加的了</div>';
+  openSheet('加到' + dowName(d) + '·' + (m === 'b' ? '早饭' : '晚饭'), h);
+}
+
+/* ---------- 排进哪天哪顿 ---------- */
+function sheetPlace(key){
+  var x = DISHES[key];
+  if(!x) return;
+  var days = weekDays(), h = '';
+  h += '<div class="info">' + (CATN[x.cat] || '') + '类，会替换那一顿同一个分类，没有就加上。</div>';
+  days.forEach(function(d){
+    h += '<div class="daybreak">' + dowName(d) + ' · ' + mdText(d) + (d === todayYmd() ? ' · 今天' : '') + '</div>';
+    ['b','d'].forEach(function(m){
+      var arr = ((state.plan[d] || {})[m] || []).map(function(k){ return DISHES[k] ? DISHES[k].n : ''; })
+        .filter(Boolean);
+      h += '<button class="slot" data-act="placeTo" data-k="' + key + '" data-d="' + d + '" data-m="' + m + '">' +
+        '<span class="d">' + (m === 'b' ? '早饭' : '晚饭') + '</span>' +
+        '<span class="cur">' + (arr.length ? esc(arr.join(' · ')) : '空着') + '</span>' +
+        '<span class="go">放这</span></button>';
+    });
+  });
+  openSheet('「' + x.n + '」排到哪', h);
+}
+
+/* ---------- 本周 ---------- */
+function viewWeek(){
+  var days = weekDays(), st = weekStats(), t = todayYmd(), h = '';
+  if(DATA.err) h += '<div class="warn">' + esc(DATA.err) + '</div>';
+
+  h += '<div class="weekbar">' +
+    '<button class="nav" data-act="prevWeek">‹</button>' +
+    '<div class="mid"><div class="rng">' + mdText(days[0]) + ' – ' + mdText(days[6]) + '</div>' +
+      '<div class="tag">' + (state.anchor === ymd(mondayOf(new Date())) ? '本周' : '不是本周') +
+      ' · 每天两顿</div></div>' +
+    '<button class="nav" data-act="nextWeek">›</button></div>';
+
+  h += '<div class="stats">' +
+    '<div class="stat p"><b>' + st.p + '</b><span>蛋白</span></div>' +
+    '<div class="stat f"><b>' + st.f + '</b><span>纤维</span></div>' +
+    '<div class="stat c"><b>' + st.c + '</b><span>碳水</span></div></div>';
+  h += '<div class="sechead"><h2>这周菜单</h2><span class="meta">点菜名看做法</span></div>';
+
+  days.forEach(function(d){
+    var w = state.plan[d] || {}, isToday = (d === t), isPast = (d < t);
+    var doneN = (state.done[d + '.b'] ? 1 : 0) + (state.done[d + '.d'] ? 1 : 0);
+    var cnt = (w.b || []).length + (w.d || []).length;
+    var folded = !!state.fold[d];
+    h += '<div class="day' + (isToday ? ' today' : '') + (isPast ? ' past' : '') + (folded ? ' folded' : '') + '">';
+    h += '<div class="dhead" data-act="foldDay" data-d="' + d + '">' +
+         '<div class="dn">' + dowName(d) + '<span class="dd">' + mdText(d) + '</span>' +
+         (isToday ? '<span class="now">今天</span>' : '') + '</div>' +
+         '<div class="dright">' +
+           '<span class="cnt">' + (cnt ? cnt + ' 道' : '空着') + '</span>' +
+           '<span class="prog' + (doneN === 2 ? ' ok' : '') + '">' + (doneN ? '已做 ' + doneN + '/2' : '') + '</span>' +
+           '<span class="cr">' + (folded ? '▸' : '▾') + '</span>' +
+         '</div></div>';
+
+    [['b','早'], ['d','晚']].forEach(function(mt){
+      var m = mt[0], label = mt[1];
+      var arr = w[m] || [];
+      var done = !!state.done[d + '.' + m];
+      h += '<div class="meal"><div class="mhead">' +
+        '<span class="mn">' + label + '</span>' +
+        (done ? '<span class="done">做了</span>' : '') +
+        '<button class="add" data-act="addDish" data-d="' + d + '" data-m="' + m + '">＋</button>' +
+        '<button class="ck' + (done ? ' on' : '') + '" data-act="toggleDone" data-d="' + d + '" data-m="' + m + '">' +
+        (done ? '✓ 已做' : '标记做了') + '</button></div>';
+      h += '<div class="dishes">';
+      if(!arr.length){
+        h += '<div class="loading" style="padding:2px">还没排菜</div>';
+      }else{
+        arr.forEach(function(k){
+          var x = DISHES[k];
+          if(!x) return;
+          h += '<div class="dish" data-act="showDish" data-k="' + k + '">' +
+            '<span class="dot ' + (CATCLS[x.cat] || '') + '"></span>' +
+            '<span class="nm">' + esc(x.n) + '</span>' +
+            '<span class="tm">' + (x.wall ? x.wall + '′' : '') + '</span>' +
+            '<button class="sw" data-act="showSwap" data-d="' + d + '" data-m="' + m + '" data-cat="' + x.cat + '">↻</button>' +
+            '</div>';
+        });
+      }
+      h += '</div></div>';
+    });
+    h += '</div>';
+  });
+
+  h += '<div class="btnrow">' +
+       '<button class="btn primary" data-act="reshuffle">重新排一周</button>' +
+       '<button class="btn ghost" data-act="shopping">要买什么</button></div>';
+  return h;
+}
+
+/* ---------- 今天：只看今天两顿，做法直接展开 ---------- */
+function dishTrow(k, d, m){
+  var x = DISHES[k];
+  if(!x) return '';
+  var open = !!state.open[k];
+  var h = '<div class="trow' + (open ? ' open' : '') + '">';
+  h += '<div class="th" data-act="tOpen" data-k="' + k + '">' +
+       '<span class="dot ' + (CATCLS[x.cat] || '') + '"></span>' +
+       '<span class="nm">' + esc(x.n) + '</span>' +
+       '<span class="tm">' + (x.wall ? x.wall + '′' : '') + '</span>' +
+       '<span class="ar">' + (open ? '▴' : '▾') + '</span></div>';
+  if(open){
+    h += '<div class="detail">';
+    if(x.needs && x.needs.length) h += '<div class="blk"><b>食材</b>' + esc(x.needs.join('、')) + '</div>';
+    if(x.prep && x.prep.length) h += '<div class="blk"><b>可以提前做</b><ul>' +
+      x.prep.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></div>';
+    if(x.steps && x.steps.length){
+      h += '<div class="blk"><b>做法</b><ol>' +
+        x.steps.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ol></div>';
+    }else{
+      h += '<div class="blk"><b>做法</b>这道还没写步骤，去菜谱库搜同名菜看。</div>';
+    }
+    if(x.ref) h += '<div class="ref">出处：' + esc(x.ref.plat || '') + ' · ' +
+      (x.ref.url ? '<a href="' + esc(x.ref.url) + '" target="_blank" rel="noopener">' + esc(x.ref.title || '原链接') + '</a>' : '') +
+      (x.ref.author ? ' · ' + esc(x.ref.author) : '') + '</div>';
+    h += '<div style="margin-top:8px"><button class="mini plain" data-act="showSwap" data-d="' + d +
+         '" data-m="' + m + '" data-cat="' + x.cat + '">换一道</button></div>';
+    h += '</div>';
+  }
+  h += '</div>';
+  return h;
+}
+function viewToday(){
+  var t = ymd(new Date()), w = state.plan[t] || {};
+  var h = '';
+  if(!(w.b && w.b.length) && !(w.d && w.d.length)){
+    h += '<div class="info">今天还没排菜</div>' +
+         '<div class="btnrow"><button class="btn primary" data-act="reshuffle">排一周</button>' +
+         '<button class="btn ghost" data-act="goWeek">看本周</button></div>';
+    return h;
+  }
+
+  var all = [].concat(w.b || [], w.d || []), mins = 0, pc = 0, fc = 0, cc = 0;
+  all.forEach(function(k){
+    var x = DISHES[k]; if(!x) return;
+    mins += (x.wall || 0);
+    if(x.cat === 'protein') pc++; else if(x.cat === 'fiber') fc++; else if(x.cat === 'carb') cc++;
+  });
+  h += '<div class="dsum"><div class="big">' + dowName(t) + '<span>' + mdText(t) + '</span></div>' +
+       '<div class="row"><span>共 ' + all.length + ' 道</span><span>约 ' + mins + ' 分钟</span>' +
+       '<span>蛋白 ' + pc + ' · 纤维 ' + fc + ' · 碳水 ' + cc + '</span></div></div>';
+
+  /* 头一次进来，默认把晚饭第一道展开 */
+  if(state.open._init === undefined){
+    state.open._init = 1;
+    if((w.d || [])[0]) state.open[(w.d || [])[0]] = 1;
+  }
+
+  [['b', '早'], ['d', '晚']].forEach(function(mt){
+    var m = mt[0], label = mt[1], arr = w[m] || [];
+    if(!arr.length) return;
+    var done = !!state.done[t + '.' + m];
+    h += '<div class="tcard"><div class="tch"><span class="mn">' + label + '</span>' +
+         (done ? '<span class="done">做了</span>' : '') +
+         '<button class="ck' + (done ? ' on' : '') + '" data-act="toggleDone" data-d="' + t +
+         '" data-m="' + m + '">' + (done ? '✓ 已做' : '标记做了') + '</button></div>';
+    arr.forEach(function(k){ h += dishTrow(k, t, m); });
+    h += '</div>';
+  });
+
+  h += '<div class="btnrow"><button class="btn ghost" data-act="goWeek">调整本周</button>' +
+       '<button class="btn ghost" data-act="shopping">要买什么</button></div>';
+  return h;
+}
+
+/* ---------- 菜谱 ---------- */
+function viewRecipes(){
+  var all = Object.keys(DISHES).map(function(k){ return DISHES[k]; })
+    .filter(function(x){ return x.src === 'base' || x.src === 'lib'; });
+  var list = all;
+  if(filt.cat) list = list.filter(function(x){ return x.cat === filt.cat; });
+  if(filt.q){
+    var q = filt.q.toLowerCase();
+    list = list.filter(function(x){
+      return (x.n + ' ' + (x.needs || []).join(' ') + ' ' + x.cuisine).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  list.sort(function(a, b){
+    if(a.src !== b.src) return a.src === 'lib' ? -1 : 1;
+    return (a.wall || 0) - (b.wall || 0);
+  });
+
+  var h = '<input class="search" id="q" placeholder="搜菜名、食材" value="' + esc(filt.q) + '" />';
+  h += '<div class="filters">' + ['','protein','fiber','carb'].map(function(c){
+    return '<button class="chip' + (filt.cat === c ? ' on' : '') + '" data-act="fcat" data-v="' + c + '">' +
+      (c ? CATN[c] : '全部') + '</button>';
+  }).join('') + '</div>';
+  h += '<div class="sechead"><h2>' + list.length + ' 道</h2><span class="meta">' +
+       (DATA.demoSeed ? '示例' : '点「排进」放到某天') + '</span></div>';
+  if(!list.length) h += '<div class="loading">没搜到</div>';
+  list.forEach(function(x){
+    h += '<div class="rc">' +
+      '<div class="r1"><div style="flex:1;min-width:0" data-act="showDish" data-k="' + x.key + '">' +
+        '<div class="nm">' + esc(x.n) + (x.src === 'lib' ? ' <span class="rclib">我收的</span>' : '') + '</div>' +
+        '<div class="mt">' +
+          (x.cat ? '<span class="' + CATWORD[x.cat] + '">' + CATN[x.cat] + '</span>' : '') +
+          (x.wall ? '<span>' + x.wall + ' 分钟</span>' : '') +
+          (x.cuisine ? '<span>' + esc(x.cuisine) + '</span>' : '') +
+        '</div>' +
+        (x.needs && x.needs.length ? '<div class="needs">' + esc(x.needs.join('、')) + '</div>' : '') +
+      '</div>' +
+      '<button class="put" data-act="placeDish" data-k="' + x.key + '">排进</button></div>' +
+      '</div>';
+  });
+  return h;
+}
+
+/* ---------- 每日灵感 ---------- */
+function recDishes(){
+  return Object.keys(DISHES).map(function(k){ return DISHES[k]; }).filter(function(x){ return x.src === 'rec'; });
+}
+function viewInsp(){
+  var recs = recDishes(), h = '';
+  if(DATA.demoRecs) h += '<div class="warnbar">示例灵感</div>';
+  if(!recs.length){ h += '<div class="loading">没取到灵感</div>'; return h; }
+  h += '<div class="sechead"><h2>' + recs.length + ' 条</h2><span class="meta">点开看做法</span></div>';
+  recs.forEach(function(x){
+    var open = !!state.open[x.key], has = inLib(x);
+    h += '<div class="insp' + (open ? ' open' : '') + '">' +
+      '<div class="r1" data-act="inspOpen" data-k="' + x.key + '">' +
+        '<div style="flex:1;min-width:0">' +
+          '<div class="nm">' + esc(x.n) + '</div>' +
+          '<div class="meta">' + [x.cuisine, x.method, (x.wall ? x.wall + ' 分钟' : '')]
+            .filter(Boolean).map(esc).join(' · ') + '</div>' +
+        '</div>' +
+        '<span class="arw">' + (open ? '收起' : '展开') + '</span>' +
+      '</div>' +
+      (x.why ? '<div class="why">' + esc(x.why) + '</div>' : '');
+    if(open){
+      h += '<div class="detail">';
+      if(x.needs && x.needs.length) h += '<div class="blk"><b>食材</b>' + esc(x.needs.join('、')) + '</div>';
+      if(x.prep && x.prep.length) h += '<div class="blk"><b>可以提前做</b><ul>' +
+        x.prep.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></div>';
+      if(x.steps && x.steps.length) h += '<div class="blk"><b>做法</b><ol>' +
+        x.steps.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ol></div>';
+      if(x.ref) h += '<div class="ref">出处：' + esc(x.ref.plat || '') + ' · ' +
+        (x.ref.url ? '<a href="' + esc(x.ref.url) + '" target="_blank" rel="noopener">' + esc(x.ref.title || '原链接') + '</a>' : '') +
+        (x.ref.author ? ' · ' + esc(x.ref.author) : '') + '</div>';
+      h += '</div>';
+    }
+    h += '<div class="acts">' +
+      '<button class="a try" data-act="sheetPlaceFor" data-k="' + x.key + '">试一试</button>' +
+      '<button class="a' + (has ? ' done' : '') + '" data-act="saveLib" data-k="' + x.key + '">' +
+      (has ? '已收进' : '收进菜谱') + '</button>' +
+      '</div>';
+    h += '</div>';
+  });
+  return h;
+}
+
+/* ---------- 记录 ---------- */
+function viewLog(){
+  var days = weekDays(), st = weekStats(), t = todayYmd(), h = '';
+  h += '<div class="stats">' +
+    '<div class="stat"><b>' + st.done + '/14</b><span>这周已做</span></div>' +
+    '<div class="stat"><b>' + (14 - st.done) + '</b><span>还没做</span></div>' +
+    '<div class="stat"><b>' + st.dish + '</b><span>道菜在单上</span></div></div>';
+  h += '<div class="sechead"><h2>这周吃了什么</h2><span class="meta">点一下打勾</span></div>';
+  days.forEach(function(d){
+    ['b','d'].forEach(function(m){
+      var on = !!state.done[d + '.' + m];
+      var arr = ((state.plan[d] || {})[m] || []).map(function(k){ return DISHES[k] ? DISHES[k].n : ''; }).filter(Boolean);
+      if(!arr.length && !on) return;
+      h += '<div class="logrow' + (on ? ' on' : '') + '" data-act="toggleDone" data-d="' + d + '" data-m="' + m + '">' +
+        '<div class="bx">' + (on ? '✓' : '') + '</div>' +
+        '<div><div class="t1">' + dowName(d) + ' ' + mdText(d) + ' · ' + (m === 'b' ? '早饭' : '晚饭') + '</div>' +
+        '<div class="t2">' + esc(arr.join(' + ')) + '</div></div>' +
+        '<span class="r">' + (d === t ? '今天' : '') + '</span></div>';
+    });
+  });
+  if(!st.dish) h += '<div class="loading">这周还没排菜，去「本周」看看。</div>';
+  return h;
+}
+
+/* ---------- 渲染 ---------- */
+function render(){
+  var box = document.getElementById('view');
+  document.getElementById('ver').textContent = 'v' + BUILD;
+  if(!DATA.ready){ box.innerHTML = '<div class="loading">正在读菜谱库…</div>'; return; }
+  ensurePlan();
+  var body = view === 'today'         ? viewToday()
+    : view === 'week'                 ? viewWeek()
+    : view === 'recipes'              ? viewRecipes()
+    : view === 'insp'                 ? viewInsp()
+    :                                   viewLog();
+  /* 直接双击 index.html 打开时，浏览器不让读同目录的 json，提前说清楚 */
+  if(location.protocol === 'file:'){
+    body = '<div class="warnbar">示例数据。真实菜谱要开本地服务：<code>127.0.0.1:8787</code></div>' + body;
+  }else if(DATA.demoSeed || DATA.demoRecs){
+    body = '<div class="warnbar">示例数据，仅看界面</div>' + body;
+  }
+  if(DATA.err) body = '<div class="warnbar">' + esc(DATA.err) + '</div>' + body;
+  box.innerHTML = body;
+
+  document.querySelectorAll('nav button').forEach(function(b){
+    b.classList.toggle('on', b.getAttribute('data-tab') === view);
+  });
+  var all = Object.keys(DISHES).length;
+  document.getElementById('sub').textContent =
+    view === 'today' ? '今天两顿'
+    : view === 'week' ? '一周 14 顿'
+    : view === 'recipes' ? all + ' 道'
+    : view === 'insp' ? '每天更新'
+    : '打勾记录';
+}
+function go(v){
+  if(TABS.indexOf(v) < 0) v = 'today';
+  view = v; setHash(v); render(); window.scrollTo(0, 0);
+}
+
+/* ---------- 采购弹层 ---------- */
+function showShopping(){
+  var shop = weekShopping();
+  if(!shop.length){ openSheet('要买什么', '<div class="loading">这周还没排菜。</div>'); return; }
+  var h = '<div class="info">按这周 ' + weekStats().dish + ' 道菜合起来的，重复的只算一行。' +
+          '调料这类默认当家里有，想买点一下就行。</div>';
+  GROUPS.forEach(function(g){
+    var arr = shop.filter(function(x){ return x.group === g[0]; });
+    if(!arr.length) return;
+    h += '<div class="blk"><b>' + g[0] + ' · ' + arr.length + ' 样</b>';
+    arr.forEach(function(x){
+      h += '<div class="shoprow"' + (x.have ? ' data-have="1"' : '') +
+        ' data-act="toggleHave" data-n="' + esc(x.name) + '">' +
+        '<span class="shopbx">' + (x.have ? '✓' : '') + '</span>' +
+        '<span class="shopnm">' + esc(x.name) +
+        (x.cnt > 1 ? '<span class="shopcnt">×' + x.cnt + '</span>' : '') + '</span>' +
+        '<span class="shopmore">' + esc(x.dishes.slice(0, 2).join('·')) + '</span>' +
+        '</div>';
+    });
+    h += '</div>';
+  });
+  h += '<div class="btnrow"><button class="btn primary" data-act="copyList">复制清单</button></div>';
+  openSheet('要买什么', h);
+}
+
+/* ---------- 交互 ---------- */
+document.addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if(!el) return;
+  var act = el.getAttribute('data-act');
+
+  if(act === 'tab'){ go(el.getAttribute('data-v')); return; }
+  if(act === 'closeSheet'){ closeSheet(); return; }
+
+  if(act === 'prevWeek' || act === 'nextWeek'){
+    var a = parseYmd(state.anchor);
+    state.anchor = ymd(addDays(a, act === 'prevWeek' ? -7 : 7));
+    save(); render(); return;
+  }
+  if(act === 'foldDay'){
+    var fd = el.getAttribute('data-d');
+    if(state.fold[fd]) delete state.fold[fd]; else state.fold[fd] = 1;
+    save(); render(); return;
+  }
+  if(act === 'reshuffle'){
+    var g = genWeek(state.anchor);
+    Object.keys(g).forEach(function(k){ state.plan[k] = g[k]; });
+    state.done = {}; state.weekHave = {};
+    save(); render(); toast('换了一套新的');
+    return;
+  }
+  if(act === 'showDish'){ showDish(el.getAttribute('data-k')); return; }
+  if(act === 'showSwap'){
+    sheetSwap(el.getAttribute('data-d'), el.getAttribute('data-m'), el.getAttribute('data-cat'));
+    return;
+  }
+  if(act === 'swapTo'){
+    var dk = el.getAttribute('data-d'), mm = el.getAttribute('data-m'),
+        kk = el.getAttribute('data-k'), cc = el.getAttribute('data-cat');
+    planReplace(dk, mm, cc, kk);
+    closeSheet(); render();
+    toast('换成「' + (DISHES[kk] ? DISHES[kk].n : '') + '」');
+    return;
+  }
+  if(act === 'addDish'){ sheetAdd(el.getAttribute('data-d'), el.getAttribute('data-m')); return; }
+  if(act === 'addTo'){
+    var ad = el.getAttribute('data-d'), am = el.getAttribute('data-m'), ak = el.getAttribute('data-k');
+    if(planAppend(ad, am, ak)){
+      closeSheet(); render(); toast('加上了');
+    }else{ toast('这道已经在这一顿里'); }
+    return;
+  }
+  if(act === 'placeDish' || act === 'sheetPlaceFor'){ sheetPlace(el.getAttribute('data-k')); return; }
+  if(act === 'placeTo'){
+    var pd = el.getAttribute('data-d'), pm = el.getAttribute('data-m'), pk = el.getAttribute('data-k');
+    planPut(pd, pm, pk);
+    closeSheet();
+    if(view !== 'week'){ go('week'); } else { render(); }
+    toast('排到' + dowName(pd) + (pm === 'b' ? '早饭' : '晚饭'));
+    return;
+  }
+  if(act === 'saveLib'){ saveLib(el.getAttribute('data-k')); return; }
+  if(act === 'toggleDone'){
+    var d1 = el.getAttribute('data-d'), m1 = el.getAttribute('data-m'), k1 = d1 + '.' + m1;
+    if(state.done[k1]) delete state.done[k1]; else state.done[k1] = 1;
+    save(); render(); return;
+  }
+  if(act === 'fcat'){ filt.cat = el.getAttribute('data-v'); render(); return; }
+  if(act === 'inspOpen'){
+    var ki = el.getAttribute('data-k');
+    state.open[ki] = !state.open[ki];
+    save(); render(); return;
+  }
+  if(act === 'tOpen'){
+    var kt = el.getAttribute('data-k');
+    state.open[kt] = !state.open[kt];
+    save(); render(); return;
+  }
+  if(act === 'goWeek'){ go('week'); return; }
+  if(act === 'shopping'){ showShopping(); return; }
+  if(act === 'toggleHave'){
+    var nm = el.getAttribute('data-n');
+    if(state.weekHave[nm]) delete state.weekHave[nm]; else state.weekHave[nm] = 1;
+    save(); showShopping(); return;
+  }
+  if(act === 'copyList'){
+    var items = weekShopping().filter(function(x){ return !x.have; });
+    var byG = {};
+    items.forEach(function(x){ (byG[x.group] = byG[x.group] || []).push(x.name + (x.cnt > 1 ? ' ×' + x.cnt : '')); });
+    var txt = '【这周备菜 · 要买的】' + mdText(weekDays()[0]) + '–' + mdText(weekDays()[6]) + '\n';
+    Object.keys(byG).forEach(function(g){ txt += '\n' + g + '：' + byG[g].join('、'); });
+    txt += '\n\n共 ' + items.length + ' 样';
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast('清单已复制'); }, function(){ alert(txt); });
+    }else{ alert(txt); }
+    return;
+  }
+});
+
+document.querySelectorAll('nav button').forEach(function(b){
+  b.addEventListener('click', function(){ go(b.getAttribute('data-tab')); });
+});
+document.getElementById('mask').addEventListener('click', closeSheet);
+window.addEventListener('hashchange', function(){
+  var v = viewFromHash();
+  if(v !== view){ view = v; render(); window.scrollTo(0, 0); }
+});
+document.addEventListener('input', function(e){
+  if(e.target && e.target.id === 'q'){
+    filt.q = e.target.value;
+    var pos = e.target.selectionStart;
+    render();
+    var q = document.getElementById('q');
+    if(q){ q.focus(); try{ q.setSelectionRange(pos, pos); }catch(err){} }
+  }
+});
+
+/* ---------- 启动 ---------- */
+view = viewFromHash();
+render();
+loadData().then(function(){ render(); }).catch(function(){
+  DATA.ready = true; DATA.err = '数据没加载成功'; render();
+});
+
+/* 只有正式环境（https）才装 service worker。
+   本地预览时若有旧 SW 会一直发旧页面，这里主动注销掉。 */
+if('serviceWorker' in navigator && location.protocol !== 'file:'){
+  if(location.protocol === 'https:'){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('./sw.js').catch(function(){});
+    });
+  }else{
+    navigator.serviceWorker.getRegistrations().then(function(rs){
+      rs.forEach(function(r){ r.unregister(); });
+    }).catch(function(){});
+  }
+}
+</script>
+</body>
+</html>
