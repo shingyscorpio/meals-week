@@ -570,7 +570,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-04 22:26';
+var BUILD = '2026-12-05 10:56';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -746,85 +746,6 @@ function cached(url, ck){
     return d;
   }).catch(function(){ return (c && c.d) ? c.d : null; });
 }
-/* ============================================================
-   ▼▼▼ 示例数据 开始（上线前整段删除）▼▼▼
-   只在本机读不到 seed-recipes.json / recs.json 时启用，
-   真数据一到就自动失效，不会和线上菜谱混在一起。
-   ============================================================ */
-var DEMO_SEED = { at: '示例', v: 'demo', data: { recipes: [
-  { id:'d01', n:'番茄滑蛋', cat:'protein', cuisine:'家常', hand:6, wall:8, vessel:'pan', fire:'中火', lv:'L1',
-    needs:['鸡蛋','番茄'], prep:[{min:5,text:'番茄切块、鸡蛋打散，可提前一晚备好'}],
-    m:'番茄切滚刀块，鸡蛋加少许盐打散\n1. 热锅多油，倒入蛋液，半凝固就盛出\n2. 底油下番茄炒出汁，加半勺糖、少许盐\n3. 倒回鸡蛋翻匀，撒葱花出锅' },
-  { id:'d02', n:'香煎鸡腿排', cat:'protein', cuisine:'西式', hand:8, wall:15, vessel:'pan', fire:'中小火', lv:'L2',
-    needs:['鸡腿','蒜'], prep:[{min:10,text:'去骨腌好冷藏，第二天直接下锅煎'}],
-    m:'鸡腿去骨，用刀背敲松\n1. 加盐、黑胡椒、蒜末、少许生抽腌 10 分钟\n2. 皮朝下冷锅下，中小火煎 6 分钟逼出油\n3. 翻面再煎 4 分钟，静置 2 分钟切条' },
-  { id:'d03', n:'肉末蒸蛋', cat:'protein', cuisine:'家常', hand:7, wall:14, vessel:'steamer', fire:'中火', lv:'L2',
-    needs:['鸡蛋','猪肉末','小葱'], prep:[],
-    m:'鸡蛋 2 个加 1.5 倍温水打匀，过筛去泡\n1. 盖上盘子中火蒸 8 分钟\n2. 肉末用少许油炒散，加生抽、蚝油调味\n3. 铺在蒸蛋上，撒葱花再焖 1 分钟' },
-  { id:'d04', n:'蒜香虾仁', cat:'protein', cuisine:'家常', hand:7, wall:10, vessel:'pan', fire:'大火', lv:'L1',
-    needs:['虾','蒜'], prep:[{min:8,text:'虾仁解冻去虾线，厨房纸吸干'}],
-    m:'虾仁用盐、白胡椒、少许淀粉抓匀\n1. 热锅下黄油，蒜末炒香\n2. 虾仁下锅大火 1 分半，变色即翻面\n3. 淋少许料酒，撒黑胡椒出锅' },
-  { id:'d05', n:'豉汁蒸排骨', cat:'protein', cuisine:'粤式', hand:9, wall:20, vessel:'steamer', fire:'大火', lv:'L2',
-    needs:['排骨','豆豉','蒜'], prep:[],
-    m:'排骨剁小块，冷水泡 20 分钟去血水\n1. 加豆豉、蒜末、生抽、蚝油、少许糖、淀粉抓匀\n2. 铺平大火蒸 15 分钟\n3. 撒葱花出锅' },
-  { id:'d16', n:'水煮蛋', cat:'protein', cuisine:'家常', hand:1, wall:9, vessel:'water', fire:'中火', lv:'L1',
-    needs:['鸡蛋'], prep:[],
-    m:'冷水下锅，水开计时 7 分钟\n1. 捞出过凉水，好剥壳' },
-  { id:'d17', n:'香煎豆腐', cat:'protein', cuisine:'家常', hand:6, wall:12, vessel:'pan', fire:'中火', lv:'L2',
-    needs:['北豆腐','小葱'], prep:[],
-    m:'豆腐切 1.5cm 厚片，厨房纸吸干\n1. 平底锅少油，中火煎至两面金黄\n2. 淋生抽、少许糖，撒葱花' },
-
-  { id:'d06', n:'蒜蓉西兰花', cat:'fiber', cuisine:'家常', hand:5, wall:6, vessel:'water', fire:'大火', lv:'L1',
-    needs:['西兰花','蒜'], prep:[{min:4,text:'西兰花掰小朵泡盐水洗净'}],
-    m:'西兰花焯水 1 分钟，捞出过凉\n1. 热锅下油，蒜末炒香\n2. 下西兰花大火翻炒 1 分钟\n3. 加盐调味出锅' },
-  { id:'d07', n:'手撕包菜', cat:'fiber', cuisine:'湘式', hand:6, wall:9, vessel:'pan', fire:'大火', lv:'L1',
-    needs:['包菜','蒜','干辣椒'], prep:[],
-    m:'包菜手撕成片，洗净控干\n1. 热锅冷油下蒜片、干辣椒段\n2. 下包菜大火快炒 2 分钟\n3. 沿锅边淋生抽、少许醋，加盐出锅' },
-  { id:'d08', n:'凉拌黄瓜', cat:'fiber', cuisine:'家常', hand:4, wall:5, vessel:'none', fire:'无', lv:'L1',
-    needs:['黄瓜','蒜'], prep:[{min:3,text:'黄瓜拍好冷藏，吃前调味'}],
-    m:'黄瓜拍裂切段，加盐腌 5 分钟倒掉水\n1. 加蒜末、生抽、香醋、少许糖、香油拌匀\n2. 撒白芝麻' },
-  { id:'d09', n:'清炒油麦菜', cat:'fiber', cuisine:'家常', hand:5, wall:7, vessel:'pan', fire:'大火', lv:'L1',
-    needs:['油麦菜','蒜'], prep:[],
-    m:'油麦菜洗净切段，控干水\n1. 热锅下油，蒜末爆香\n2. 下菜大火翻炒 40 秒\n3. 加盐、少许蚝油出锅' },
-  { id:'d10', n:'干煸四季豆', cat:'fiber', cuisine:'川式', hand:8, wall:13, vessel:'pan', fire:'中火', lv:'L2',
-    needs:['四季豆','蒜','猪肉末'], prep:[],
-    m:'四季豆掐头去尾，掰成段\n1. 宽油中火把四季豆煸到起皱，捞出\n2. 底油炒肉末、蒜末、干辣椒\n3. 倒回四季豆，加生抽、盐翻匀' },
-
-  { id:'d11', n:'杂粮饭', cat:'carb', cuisine:'家常', hand:1, wall:0, vessel:'none', fire:'无', lv:'L1',
-    needs:['大米','糙米','藜麦'], prep:[{min:0,text:'一次煮三份，分装冷冻，微波 3 分钟'}],
-    m:'糙米提前泡 2 小时\n1. 大米、糙米、藜麦按 2:1:0.5 混匀\n2. 水比平时多一成，正常煮饭' },
-  { id:'d12', n:'蒸红薯', cat:'carb', cuisine:'家常', hand:1, wall:0, vessel:'steamer', fire:'中火', lv:'L1',
-    needs:['红薯'], prep:[{min:0,text:'多蒸几个，冷藏三天内吃完'}],
-    m:'红薯洗净不去皮\n1. 上锅蒸 25 分钟，筷子能戳透即可' },
-  { id:'d13', n:'全麦馒头', cat:'carb', cuisine:'家常', hand:1, wall:0, vessel:'none', fire:'无', lv:'L1',
-    needs:['全麦馒头'], prep:[],
-    m:'馒头冷藏解冻\n1. 表面喷点水，微波 40 秒或蒸 3 分钟' },
-  { id:'d14', n:'番茄鸡蛋面', cat:'carb', cuisine:'家常', hand:6, wall:12, vessel:'water', fire:'中火', lv:'L2',
-    needs:['挂面','鸡蛋','番茄'], prep:[],
-    m:'番茄切块，鸡蛋打散\n1. 热锅炒蛋盛出\n2. 下番茄炒出汁，加两碗水烧开\n3. 下挂面煮 3 分钟，倒回鸡蛋，加盐调味' },
-  { id:'d15', n:'玉米', cat:'carb', cuisine:'家常', hand:1, wall:0, vessel:'water', fire:'中火', lv:'L1',
-    needs:['玉米'], prep:[],
-    m:'玉米剥皮留一层内衣\n1. 冷水下锅煮 10 分钟' }
-] } };
-
-var DEMO_RECS = { at: '示例', recs: [
-  { id:'x01', n:'柠檬手撕鸡', cat:'protein', cuisine:'云南', method:'凉拌', cook:12, hand:6, wall:12,
-    needs:['鸡胸','柠檬','小米椒','香菜'], prep:['鸡胸冷水下锅煮 10 分钟，关火焖 5 分钟','柠檬挤汁、小米椒切圈'],
-    steps:['鸡胸放凉后顺纹撕成条','柠檬汁、鱼露、糖、小米椒调汁','浇在鸡丝上，撒香菜和花生碎'],
-    why:'天热吃不下饭的时候，酸辣最开胃，蛋白质也够。',
-    ref:{ plat:'下厨房', title:'柠檬手撕鸡', author:'示例作者' } },
-  { id:'x02', n:'口蘑炒芦笋', cat:'fiber', cuisine:'家常', method:'快炒', cook:8, hand:5, wall:8,
-    needs:['口蘑','芦笋','蒜'], prep:['芦笋削去老根，切斜段'],
-    steps:['口蘑切片干锅煸出香','下油和蒜末，倒芦笋大火 1 分钟','加盐、黑胡椒出锅'],
-    why:'纤维高、热量低，配肉菜刚好解腻，八分钟能上桌。',
-    ref:{ plat:'下厨房', title:'口蘑炒芦笋', author:'示例作者' } },
-  { id:'x03', n:'南瓜小米粥', cat:'carb', cuisine:'家常', method:'煮', cook:5, hand:2, wall:5,
-    needs:['南瓜','小米'], prep:['南瓜切块蒸熟压泥，分装冷冻'],
-    steps:['小米淘净，加 8 倍水煮 15 分钟','加南瓜泥搅匀，再煮 3 分钟'],
-    why:'暖胃、好消化，血糖升得比白粥慢，当早餐主食很稳。',
-    ref:{ plat:'下厨房', title:'南瓜小米粥', author:'示例作者' } }
-] };
-/* ▲▲▲ 示例数据 结束 ▲▲▲ */
 
 function loadData(){
   return Promise.all([cached(SRC_SEED, 'wk2.seed'), cached(SRC_RECS, 'wk2.recs')]).then(function(a){
