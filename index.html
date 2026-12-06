@@ -531,6 +531,46 @@
     background:#EDF3EE;border:1px solid #DEE9E0;border-radius:7px;padding:1px 8px;
     -webkit-tap-highlight-color:transparent}
   .srclink:active{background:#DFEADF}
+
+  /* ---- 菜谱编辑器 ---- */
+  .field{margin-bottom:11px}
+  .field>span{display:block;font-size:11px;color:var(--ink3);letter-spacing:.5px;font-weight:600;margin-bottom:5px}
+  .field input,.field textarea{width:100%;box-sizing:border-box;font-family:inherit;font-size:14px;
+    color:var(--ink1,#22303C);background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+    outline:none;-webkit-appearance:none}
+  .field textarea{min-height:100px;line-height:1.65;resize:vertical}
+  .field input:focus,.field textarea:focus{border-color:var(--pri)}
+  .field .hint{font-size:11px;color:var(--ink3);margin-top:4px;line-height:1.5}
+  .segtiny{display:flex;gap:6px;flex-wrap:wrap}
+  .segtiny button{font-family:inherit;font-size:12.5px;padding:6px 12px;border-radius:9px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--ink2)}
+  .segtiny button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+  .autoline{display:flex;align-items:center;gap:8px;background:#EFEDE6;border-radius:11px;padding:9px 11px;
+    margin-bottom:11px;font-size:12.5px;color:var(--ink2)}
+  .autoline .autoval{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .autoline button{flex:none;font-family:inherit;font-size:11.5px;color:var(--pri);background:none;border:0;
+    padding:2px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .morelink{display:block;width:100%;text-align:left;font-family:inherit;font-size:12px;color:var(--ink3);
+    background:none;border:0;padding:4px 2px 10px;cursor:pointer}
+  .pastebox{border:1px dashed #C8D2CC;background:#F4F8F5;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  .pastebox .pb-h{font-size:12px;color:#3C6B4F;font-weight:600;margin-bottom:6px}
+  .pastebox textarea{width:100%;box-sizing:border-box;font-family:inherit;font-size:12.5px;line-height:1.6;
+    border:1px solid #DEE9E0;border-radius:9px;padding:8px 10px;background:#fff;min-height:88px;resize:vertical;
+    -webkit-appearance:none}
+  .pastebox .pb-f{display:flex;align-items:center;gap:8px;margin-top:7px}
+  .pastebox .pb-f span{flex:1;font-size:11px;color:#6E8A76}
+  .pastebox .pb-f button{font-family:inherit;font-size:12px;padding:6px 13px;border-radius:9px;border:0;
+    background:#3C6B4F;color:#fff;cursor:pointer}
+  .pastebox .pb-f button.ghost{background:none;border:1px solid #CFDDD2;color:#3C6B4F}
+  .editacts{display:flex;gap:8px;margin-top:14px}
+  .editacts .ok{flex:1;font-family:inherit;font-size:14px;font-weight:600;padding:12px;border-radius:12px;
+    border:0;background:var(--pri);color:#fff;cursor:pointer}
+  .editacts .del{flex:none;font-family:inherit;font-size:13px;padding:12px 16px;border-radius:12px;
+    border:1px solid #E3D2CC;background:#FBF5F2;color:#A0503A;cursor:pointer}
+  .recbar{display:flex;margin-bottom:10px}
+  .addbtn{flex:1;font-family:inherit;font-size:13.5px;font-weight:600;padding:11px;border-radius:12px;
+    border:1px dashed #B9C6D2;background:#F4F6F8;color:var(--pri);cursor:pointer}
+  .addbtn:active{background:#EAEEF2}
 </style>
 </head>
 <body>
@@ -576,7 +616,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-06 21:26';
+var BUILD = '2026-12-06 22:05';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -714,7 +754,9 @@ function dishBase(x){
         /* 原文自带「1.」「2、」这类序号，跟 <ol> 的编号会叠成两层，去掉 */
         return s.replace(/^\s*\d+\s*[.、．)）]\s*/, '').trim();
       }).filter(Boolean) : [],
-    ref: null, why: ''
+    ref: null, why: '',
+    /* src 被 'base' 占用了，原链接只能另存一个字段 */
+    link: x.src || '', by: x.author || '', tt: x.title || ''
   };
 }
 function dishRec(x){
@@ -758,10 +800,25 @@ function buildAll(seedDoc, recsDoc){
 var RAW = {seed: null, recs: null};
 /* 自己收进菜谱的菜，也能参与排周和换菜 */
 function mergeLib(){
+  var touched = false;
   (state.lib || []).forEach(function(it){
-    if(!it || !it.key || DISHES[it.key]) return;
-    DISHES[it.key] = it;
-    if(it.cat && BYCAT[it.cat]) BYCAT[it.cat].push(it);
+    if(!it || !it.key) return;
+    if(DISHES[it.key]){
+      /* 改过的菜：就地替换，key 不动，已经排进周菜单的地方不会断 */
+      if(it._over){ DISHES[it.key] = it; touched = true; }
+      return;
+    }
+    DISHES[it.key] = it; touched = true;
+  });
+  if(touched) rebuildByCat();
+}
+/* 排周只认基础菜谱和自己的菜，灵感不参与 */
+function rebuildByCat(){
+  BYCAT = {protein: [], fiber: [], carb: []};
+  Object.keys(DISHES).forEach(function(k){
+    var d = DISHES[k];
+    if(d.src === 'rec') return;
+    if(BYCAT[d.cat]) BYCAT[d.cat].push(d);
   });
 }
 /* 某一分类的全部候选（本地库 + 灵感 + 自己收的） */
@@ -814,8 +871,7 @@ function saveLib(key){
   copy.src = 'lib';
   state.lib.push(copy);
   save();
-  buildAll(RAW.seed, RAW.recs);
-  mergeLib();
+  if(RAW.seed){ buildAll(RAW.seed, RAW.recs); mergeLib(); }
   render();
   toast('已收进菜谱');
 }
@@ -1012,20 +1068,233 @@ function showDish(key){
     h += '<div class="blk"><b>做法</b><ol>' +
       x.steps.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ol></div>';
   }
-  /* 出处：基础菜谱用 src（下厨房/B站原链接），灵感菜用 ref */
-  var srcUrl = x.src || (x.ref && x.ref.url) || '';
-  var srcBy  = (x.ref && x.ref.author) || x.author || '';
-  var srcT   = (x.ref && x.ref.title) || x.title || '';
+  /* 出处：基础菜谱用 link（下厨房/B站原链接），灵感菜用 ref */
+  var srcUrl = x.link || (x.ref && x.ref.url) || '';
+  var srcBy  = x.by   || (x.ref && x.ref.author) || '';
+  var srcT   = x.tt   || (x.ref && x.ref.title) || '';
   if(srcUrl || srcBy || srcT){
     h += '<div class="ref">出处：' + srcLink(srcUrl, srcT) +
       (srcBy ? ' · @' + esc(srcBy) : '') + '</div>';
   }
   h += '<div class="sheetacts">' +
     '<button class="mini plain" data-act="placeDish" data-k="' + key + '">排进某天</button>' +
+    '<button class="mini plain" data-act="editDish" data-k="' + key + '">改</button>' +
     (x.src !== 'base' ? '<button class="mini plain" data-act="saveLib" data-k="' + key + '">' +
       (inLib(x) ? '已收进菜谱' : '收进菜谱') + '</button>' : '') +
     '</div>';
   openSheet(x.n, h);
+}
+
+/* ============================================================
+   菜谱编辑器
+   照 meals 的路子：机器先猜，人只确认。
+   一屏里只有菜名必须打字；类别 / 时长 / 火候已经猜好，收成一行；
+   原链接、作者、精确分钟塞进「更多」，不占地方。
+   存下来的菜进 state.lib，key 不变，已经排进周菜单的位置不会断。
+   ============================================================ */
+var EDIT = { d: null, autoOpen: 0, moreOpen: 0, pasteOpen: 1, paste: '' };
+var ED_CATN = { protein:'蛋白', fiber:'纤维', carb:'碳水' };
+var ED_FIREN = { watch:'要盯锅', none:'不用看', off:'不开火' };
+var ED_TIMEN = { q:'5 分钟', m:'10 分钟', l:'20 分钟' };
+var ED_TIMEV = { q:{hand:3,wall:4}, m:{hand:8,wall:10}, l:{hand:5,wall:18} };
+
+function edTimeKey(d){
+  if((d.hand || 0) <= 4 && (d.wall || 0) <= 6) return 'q';
+  if((d.wall || 0) <= 12) return 'm';
+  return 'l';
+}
+function edGuessCat(name, body){
+  var t = String(name || '') + ' ' + String(body || '');
+  if(/饭|面|粥|馒头|面包|饺|馄饨|土豆|红薯|紫薯|玉米|南瓜|山药|意面|粉/.test(t)) return 'carb';
+  if(/鸡|牛|猪|羊|虾|鱼|排骨|蛋|豆腐|培根|火腿|肉/.test(t)) return 'protein';
+  return 'fiber';
+}
+function edGuessFire(body){
+  var t = String(body || '');
+  /* 先看要不要动锅铲：有炒煎煸烤，就算也有「煮」也得盯着 */
+  if(/炒|煎|炸|爆|烤|煸|红烧/.test(t)) return 'watch';
+  if(/蒸|煮|炖|焖|煲|焯/.test(t)) return 'none';
+  if(/拌|切|泡|腌/.test(t)) return 'off';
+  return 'none';
+}
+function edNewDraft(cat){
+  return { key:'', _new:1, n:'', cat:cat || 'fiber', hand:6, wall:10, fire:'none',
+           vessel:'pan', needs:[], m:'', link:'', by:'', note:'', lv:'L2',
+           cuisine:'中式', _over:0 };
+}
+function edFromDish(k){
+  var x = DISHES[k];
+  if(!x) return edNewDraft();
+  return {
+    key: k, _new: 0, n: x.n || '', cat: x.cat || 'fiber',
+    hand: x.hand || 0, wall: x.wall || 0, fire: x.fire || 'none', vessel: x.vessel || '',
+    needs: (x.needs || []).slice(),
+    m: (x.steps || []).join('\n'),
+    link: x.link || (x.ref && x.ref.url) || '',
+    by: x.by || (x.ref && x.ref.author) || '',
+    note: x.note || '', lv: x.lv || 'L2', cuisine: x.cuisine || '中式',
+    /* 基础菜谱改过之后，key 还是原 key，只是标记成「覆盖」 */
+    _over: x.src === 'base' ? 1 : 0
+  };
+}
+function openEditor(k){
+  EDIT.d = k ? edFromDish(k) : edNewDraft('protein');
+  EDIT.autoOpen = 0; EDIT.moreOpen = 0;
+  EDIT.pasteOpen = k ? 0 : 1; EDIT.paste = '';
+  renderEditor();
+}
+/* 重渲染前先把输入框里的东西收回草稿，不然切换一下选项刚打的字就没了 */
+function edReadBack(){
+  var d = EDIT.d; if(!d) return;
+  var g = function(id){ var el = document.getElementById(id); return el ? el.value : null; };
+  var v;
+  if((v = g('e_n')) != null) d.n = v.trim();
+  if((v = g('e_needs')) != null) d.needs = v.split(/[、,，\s]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+  if((v = g('e_m')) != null) d.m = v;
+  if((v = g('e_link')) != null) d.link = v.trim();
+  if((v = g('e_by')) != null) d.by = v.trim();
+  if((v = g('e_hand')) != null) d.hand = Number(v) || 0;
+  if((v = g('e_wall')) != null) d.wall = Number(v) || 0;
+  if((v = g('e_paste')) != null) EDIT.paste = v;
+}
+function renderEditor(){
+  var d = EDIT.d; if(!d){ closeSheet(); return; }
+  var h = '';
+  /* ① 粘贴框：新建时放最上面，认完自动收起 */
+  if(d._new){
+    if(EDIT.pasteOpen){
+      h += '<div class="pastebox"><div class="pb-h">有菜谱文字就粘这儿</div>' +
+        '<textarea id="e_paste" placeholder="下厨房整段复制、截图识字都行。菜名、用料、步骤、链接一次认完。">' +
+        esc(EDIT.paste) + '</textarea>' +
+        '<div class="pb-f"><span>粘完点识别</span><button data-act="edPaste">识别</button></div></div>';
+    } else {
+      h += '<div class="pastebox" style="padding:9px 12px"><div class="pb-f" style="margin-top:0">' +
+        '<span>文字已识别，改完就能存</span><button class="ghost" data-act="edPasteOpen">再粘一段</button></div></div>';
+    }
+  }
+  /* ② 菜名：唯一必须打字的一格 */
+  h += '<div class="field"><span>菜名</span><input id="e_n" value="' + esc(d.n) + '" placeholder="回锅肉"></div>';
+  /* ③ 自动判断：默认收成一行，点「不对，改」才展开 */
+  if(EDIT.autoOpen){
+    h += '<div class="field"><span>放哪一格</span><div class="segtiny">' +
+      [['protein','蛋白'],['fiber','纤维'],['carb','碳水']].map(function(o){
+        return '<button class="' + (d.cat === o[0] ? 'on' : '') + '" data-act="edCat" data-v="' + o[0] + '">' + o[1] + '</button>';
+      }).join('') + '</div></div>';
+    h += '<div class="field"><span>要多久</span><div class="segtiny">' +
+      ['q','m','l'].map(function(k){
+        return '<button class="' + (edTimeKey(d) === k ? 'on' : '') + '" data-act="edTime" data-v="' + k + '">' + ED_TIMEN[k] + '</button>';
+      }).join('') + '</div></div>';
+    h += '<div class="field"><span>要守着锅吗</span><div class="segtiny">' +
+      ['watch','none','off'].map(function(k){
+        return '<button class="' + (d.fire === k ? 'on' : '') + '" data-act="edFire" data-v="' + k + '">' + ED_FIREN[k] + '</button>';
+      }).join('') + '</div></div>';
+  } else {
+    h += '<div class="autoline"><span class="autoval">' + (ED_CATN[d.cat] || '') + ' · ' +
+      ED_TIMEN[edTimeKey(d)] + ' · ' + (ED_FIREN[d.fire] || d.fire || '') +
+      '</span><button data-act="edAuto">不对，改</button></div>';
+  }
+  /* ④ 用料：写名字就行，自动生成采购清单靠它 */
+  h += '<div class="field"><span>用料</span><input id="e_needs" value="' + esc((d.needs || []).join('、')) +
+    '" placeholder="五花肉、青椒、蒜（用、或逗号隔开）"></div>';
+  /* ⑤ 做法 */
+  h += '<div class="field"><span>做法</span><textarea id="e_m" placeholder="一行一步，写个大概也行">' + esc(d.m) + '</textarea></div>';
+  /* ⑥ 其余全折叠 */
+  h += '<button class="morelink" data-act="edMore">' +
+    (EDIT.moreOpen ? '收起' : '更多：原链接 / 作者 / 精确分钟 ▸') + '</button>';
+  if(EDIT.moreOpen){
+    h += '<div class="field"><span>原菜谱链接</span><input id="e_link" type="url" inputmode="url" ' +
+      'autocapitalize="off" spellcheck="false" value="' + esc(d.link) + '" placeholder="https://www.xiachufang.com/recipe/...">' +
+      '<div class="hint">存下来后，菜谱页会出现「↗ 原菜谱」。</div></div>';
+    if(safeUrl(d.link)) h += '<div class="hint" style="margin:-4px 0 10px">' + srcLink(d.link) + '</div>';
+    h += '<div class="field"><span>原作者</span><input id="e_by" value="' + esc(d.by) + '" placeholder="下厨房上的作者名"></div>';
+    h += '<div class="field"><span>精确分钟</span><div style="display:flex;gap:8px">' +
+      '<input id="e_hand" type="number" inputmode="numeric" style="flex:1;min-width:0" value="' + (d.hand || 0) + '" placeholder="动手">' +
+      '<input id="e_wall" type="number" inputmode="numeric" style="flex:1;min-width:0" value="' + (d.wall || 0) + '" placeholder="全程">' +
+      '</div></div>';
+  }
+  /* ⑦ 底部 */
+  var canDel = d.key && DISHES[d.key] && DISHES[d.key].src === 'lib';
+  h += '<div class="editacts"><button class="ok" data-act="edSave">' +
+    (d._new ? '存进菜谱库' : '保存改动') + '</button>' +
+    (canDel ? '<button class="del" data-act="edDel">删</button>' : '') + '</div>';
+  openSheet(d._new ? '加一道菜' : '改这道菜', h);
+}
+/* 粘贴识别：菜名、链接、用料、步骤各取各的，剩下的交给表单改 */
+function edPaste(){
+  edReadBack();
+  var t = String(EDIT.paste || '');
+  if(!t.trim()){ toast('先粘点文字'); return; }
+  var d = EDIT.d;
+  var lines = t.split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+  var m = t.match(/https?:\/\/[^\s，。、）)】"'<>]+/i);
+  if(m && !d.link) d.link = m[0];
+  if(!d.n && lines.length){
+    d.n = lines[0].replace(/[\s·]*下厨房[\s·]*$/, '').split(/[｜|【\[]/)[0].trim().slice(0, 24);
+  }
+  var iIng = -1, iStep = -1;
+  lines.forEach(function(l, i){
+    if(iIng < 0 && /^(用料|食材|主料|辅料|原材料)/.test(l)) iIng = i;
+    if(iStep < 0 && /^(做法|步骤|烹饪步骤|制作)/.test(l)) iStep = i;
+  });
+  var ing = [];
+  if(iIng >= 0){
+    var end = iStep > iIng ? iStep : Math.min(lines.length, iIng + 14);
+    for(var i = iIng + 1; i < end; i++){
+      var s = lines[i].replace(/^[\-·•*\d.、\s]+/, '').trim();
+      var mm = s.match(/^([\u4e00-\u9fa5A-Za-z]{1,8})/);
+      if(mm && ing.indexOf(mm[1]) < 0) ing.push(mm[1]);
+    }
+  }
+  if(iStep >= 0){
+    d.m = lines.slice(iStep + 1).join('\n');
+  }else if(!d.m && (iIng < 0 || lines.length > iIng + 4)){
+    d.m = lines.slice(iIng >= 0 ? iIng + 1 : 1).join('\n').replace(m ? m[0] : '', '').trim();
+  }
+  if(!d.needs.length && ing.length) d.needs = ing.slice(0, 12);
+  d.cat = edGuessCat(d.n, d.m);
+  d.fire = edGuessFire(d.m);
+  var nStep = String(d.m || '').split(/\n/).filter(Boolean).length;
+  var tk = nStep <= 2 ? 'q' : (nStep <= 4 ? 'm' : 'l');
+  d.hand = ED_TIMEV[tk].hand; d.wall = ED_TIMEV[tk].wall;
+  EDIT.pasteOpen = 0;
+  renderEditor();
+  toast('认完了，检查一下');
+}
+function edSave(){
+  edReadBack();
+  var d = EDIT.d;
+  if(!d || !d.n){ toast('先写菜名'); return; }
+  var key = d.key || ('u:' + Date.now());
+  var steps = String(d.m || '').split(/\r?\n+/).map(function(s){
+    return s.replace(/^\s*\d+\s*[.、．)）]\s*/, '').trim();
+  }).filter(Boolean);
+  var item = {
+    key: key, src: 'lib', id: (DISHES[key] && DISHES[key].id) || key,
+    n: d.n, cat: d.cat, cuisine: d.cuisine || '',
+    hand: d.hand || 0, wall: d.wall || 0,
+    vessel: d.vessel || '', fire: d.fire || 'none', lv: d.lv || 'L2',
+    needs: (d.needs || []).slice(), prep: [],
+    steps: steps, ref: null, why: '',
+    link: safeUrl(d.link), by: d.by || '', tt: '',
+    my: 1
+  };
+  if(d._over) item._over = 1;
+  var hit = -1;
+  (state.lib || []).forEach(function(x, i){ if(x && x.key === key) hit = i; });
+  if(hit >= 0) state.lib[hit] = item; else state.lib.push(item);
+  save();
+  if(RAW.seed){ buildAll(RAW.seed, RAW.recs); mergeLib(); }
+  closeSheet(); render(); toast(d._new ? '加上了' : '改好了');
+}
+function edDel(){
+  var d = EDIT.d; if(!d || !d.key) return;
+  var i = -1;
+  (state.lib || []).forEach(function(x, k){ if(x && x.key === d.key) i = k; });
+  if(i < 0){ toast('基础菜谱删不了，只能改'); return; }
+  state.lib.splice(i, 1);
+  save();
+  if(RAW.seed){ buildAll(RAW.seed, RAW.recs); mergeLib(); }
+  closeSheet(); render(); toast('删掉了');
 }
 
 /* ---------- 排菜的统一入口 ---------- */
@@ -1282,7 +1551,8 @@ function viewRecipes(){
     return (a.wall || 0) - (b.wall || 0);
   });
 
-  var h = '<input class="search" id="q" placeholder="搜菜名、食材" value="' + esc(filt.q) + '" />';
+  var h = '<div class="recbar"><button class="addbtn" data-act="newDish">＋ 加一道菜</button></div>';
+  h += '<input class="search" id="q" placeholder="搜菜名、食材" value="' + esc(filt.q) + '" />';
   h += '<div class="filters">' + ['','protein','fiber','carb'].map(function(c){
     return '<button class="chip' + (filt.cat === c ? ' on' : '') + '" data-act="fcat" data-v="' + c + '">' +
       (c ? CATN[c] : '全部') + '</button>';
@@ -1293,7 +1563,8 @@ function viewRecipes(){
   list.forEach(function(x){
     h += '<div class="rc">' +
       '<div class="r1"><div style="flex:1;min-width:0" data-act="showDish" data-k="' + x.key + '">' +
-        '<div class="nm">' + esc(x.n) + (x.src === 'lib' ? ' <span class="rclib">我收的</span>' : '') + '</div>' +
+        '<div class="nm">' + esc(x.n) + (x.src === 'lib' ? ' <span class="rclib">' +
+          (x._over ? '改过' : '我加的') + '</span>' : '') + '</div>' +
         '<div class="mt">' +
           (x.cat ? '<span class="' + CATWORD[x.cat] + '">' + CATN[x.cat] + '</span>' : '') +
           (x.wall ? '<span>' + x.wall + ' 分钟</span>' : '') +
@@ -1462,6 +1733,23 @@ document.addEventListener('click', function(e){
     return;
   }
   if(act === 'showDish'){ showDish(el.getAttribute('data-k')); return; }
+  /* 菜谱编辑器 */
+  if(act === 'newDish'){ openEditor(''); return; }
+  if(act === 'editDish'){ openEditor(el.getAttribute('data-k')); return; }
+  if(act === 'edAuto'){ edReadBack(); EDIT.autoOpen = 1; renderEditor(); return; }
+  if(act === 'edMore'){ edReadBack(); EDIT.moreOpen = EDIT.moreOpen ? 0 : 1; renderEditor(); return; }
+  if(act === 'edPasteOpen'){ edReadBack(); EDIT.pasteOpen = 1; renderEditor(); return; }
+  if(act === 'edCat'){ edReadBack(); EDIT.d.cat = el.getAttribute('data-v'); renderEditor(); return; }
+  if(act === 'edFire'){ edReadBack(); EDIT.d.fire = el.getAttribute('data-v'); renderEditor(); return; }
+  if(act === 'edTime'){
+    edReadBack();
+    var tv = ED_TIMEV[el.getAttribute('data-v')];
+    EDIT.d.hand = tv.hand; EDIT.d.wall = tv.wall;
+    renderEditor(); return;
+  }
+  if(act === 'edPaste'){ edPaste(); return; }
+  if(act === 'edSave'){ edSave(); return; }
+  if(act === 'edDel'){ edDel(); return; }
   if(act === 'showSwap'){
     sheetSwap(el.getAttribute('data-d'), el.getAttribute('data-m'), el.getAttribute('data-cat'));
     return;
