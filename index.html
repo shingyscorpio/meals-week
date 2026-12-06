@@ -525,6 +525,12 @@
   .rclib{font-size:11.5px;color:var(--ink3);font-weight:400}
   .insp .arw{font-size:13px;color:var(--ink3);flex:none}
   .logrow>div{min-width:0}
+
+  /* 原菜谱跳转：小、绿、可点，不抢菜名的位置 */
+  .srclink{display:inline-block;font-size:12px;line-height:1.7;color:#3C6B4F;text-decoration:none;
+    background:#EDF3EE;border:1px solid #DEE9E0;border-radius:7px;padding:1px 8px;
+    -webkit-tap-highlight-color:transparent}
+  .srclink:active{background:#DFEADF}
 </style>
 </head>
 <body>
@@ -570,7 +576,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-05 10:56';
+var BUILD = '2026-12-06 21:26';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -615,6 +621,37 @@ function esc(s){
   return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
   });
+}
+/* ---- 原菜谱链接 ----
+   链接会直接进 href，所以只放行 http(s)：javascript: / data: 一律变空。
+   手输时允许只打 www.xiachufang.com/recipe/123，自动补 https:// */
+function safeUrl(u){
+  var s = String(u == null ? '' : u).trim().replace(/[，。、）)】"'<>]+$/, '');
+  if(!s) return '';
+  if(/^\/\//.test(s)) s = 'https:' + s;
+  if(!/^[a-z][a-z0-9+.-]*:/i.test(s) && /^[\w-]+(\.[\w-]+)+(\/|$|\?)/.test(s)) s = 'https://' + s;
+  return /^https?:\/\/[^\s]+$/i.test(s) ? s : '';
+}
+/* 长串 URL 不好认，显示成站点名 */
+function srcHost(u){
+  var m = String(u || '').match(/^https?:\/\/(?:www\.|m\.)?([^\/:?#]+)/i);
+  if(!m) return '';
+  var h = m[1].toLowerCase();
+  if(/xiachufang/.test(h)) return '下厨房';
+  if(/douguo/.test(h)) return '豆果美食';
+  if(/meishij\.net|meishi\.cc/.test(h)) return '美食杰';
+  if(/meishichina/.test(h)) return '美食天下';
+  if(/xiaohongshu|xhslink/.test(h)) return '小红书';
+  if(/bilibili|b23\.tv/.test(h)) return 'B 站';
+  if(/weixin|qq\.com/.test(h)) return '公众号';
+  return h.replace(/^www\./, '');
+}
+/* 没有链接但有出处名时，退化成纯文字，不渲染空锚点 */
+function srcLink(u, fallback){
+  var s = safeUrl(u);
+  if(!s) return fallback ? esc(fallback) : '';
+  return '<a class="srclink" href="' + esc(s) + '" target="_blank" rel="noopener noreferrer">↗ ' +
+         esc(srcHost(s)) + ' 原菜谱</a>';
 }
 function pickOne(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
 function toast(msg){
@@ -975,11 +1012,13 @@ function showDish(key){
     h += '<div class="blk"><b>做法</b><ol>' +
       x.steps.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ol></div>';
   }
-  if(x.ref){
-    h += '<div class="ref">出处：' + esc(x.ref.plat || '') + ' · ' +
-      (x.ref.url ? '<a href="' + esc(x.ref.url) + '" target="_blank" rel="noopener">' + esc(x.ref.title || '原链接') + '</a>'
-                 : esc(x.ref.title || '')) +
-      (x.ref.author ? ' · ' + esc(x.ref.author) : '') + '</div>';
+  /* 出处：基础菜谱用 src（下厨房/B站原链接），灵感菜用 ref */
+  var srcUrl = x.src || (x.ref && x.ref.url) || '';
+  var srcBy  = (x.ref && x.ref.author) || x.author || '';
+  var srcT   = (x.ref && x.ref.title) || x.title || '';
+  if(srcUrl || srcBy || srcT){
+    h += '<div class="ref">出处：' + srcLink(srcUrl, srcT) +
+      (srcBy ? ' · @' + esc(srcBy) : '') + '</div>';
   }
   h += '<div class="sheetacts">' +
     '<button class="mini plain" data-act="placeDish" data-k="' + key + '">排进某天</button>' +
