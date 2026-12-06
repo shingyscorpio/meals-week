@@ -531,6 +531,9 @@
     background:#EDF3EE;border:1px solid #DEE9E0;border-radius:7px;padding:1px 8px;
     -webkit-tap-highlight-color:transparent}
   .srclink:active{background:#DFEADF}
+  /* 列表里的小箭头：一眼能看出这道菜有原链接 */
+  .lnkmark{font-size:11.5px;color:#3C6B4F;font-weight:600;flex:none}
+  .ref{margin:0 0 12px;font-size:13.5px;color:var(--ink3);line-height:2}
 
   /* ---- 菜谱编辑器 ---- */
   .field{margin-bottom:11px}
@@ -616,7 +619,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-06 22:05';
+var BUILD = '2026-12-06 22:12';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -1059,6 +1062,14 @@ function showDish(key){
        (x.wall ? ' · 约 ' + x.wall + ' 分钟' : '') +
        (x.vessel ? ' · ' + (DEVN[x.vessel] || x.vessel) : '') + '</b>' +
        (x.why ? esc(x.why) : '') + '</div>';
+  /* 出处：基础菜谱用 link（下厨房/B站原链接），灵感菜用 ref。放最上面，不用滑到底 */
+  var srcUrl = x.link || (x.ref && x.ref.url) || '';
+  var srcBy  = x.by   || (x.ref && x.ref.author) || '';
+  var srcT   = x.tt   || (x.ref && x.ref.title) || '';
+  if(srcUrl || srcBy || srcT){
+    h += '<div class="ref">出处：' + srcLink(srcUrl, srcT) +
+      (srcBy ? ' · @' + esc(srcBy) : '') + '</div>';
+  }
   if(x.needs && x.needs.length) h += '<div class="blk"><b>食材</b>' + esc(x.needs.join('、')) + '</div>';
   if(x.prep && x.prep.length){
     h += '<div class="blk"><b>可以提前做</b><ul>' +
@@ -1067,14 +1078,6 @@ function showDish(key){
   if(x.steps && x.steps.length){
     h += '<div class="blk"><b>做法</b><ol>' +
       x.steps.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ol></div>';
-  }
-  /* 出处：基础菜谱用 link（下厨房/B站原链接），灵感菜用 ref */
-  var srcUrl = x.link || (x.ref && x.ref.url) || '';
-  var srcBy  = x.by   || (x.ref && x.ref.author) || '';
-  var srcT   = x.tt   || (x.ref && x.ref.title) || '';
-  if(srcUrl || srcBy || srcT){
-    h += '<div class="ref">出处：' + srcLink(srcUrl, srcT) +
-      (srcBy ? ' · @' + esc(srcBy) : '') + '</div>';
   }
   h += '<div class="sheetacts">' +
     '<button class="mini plain" data-act="placeDish" data-k="' + key + '">排进某天</button>' +
@@ -1564,7 +1567,8 @@ function viewRecipes(){
     h += '<div class="rc">' +
       '<div class="r1"><div style="flex:1;min-width:0" data-act="showDish" data-k="' + x.key + '">' +
         '<div class="nm">' + esc(x.n) + (x.src === 'lib' ? ' <span class="rclib">' +
-          (x._over ? '改过' : '我加的') + '</span>' : '') + '</div>' +
+          (x._over ? '改过' : '我加的') + '</span>' : '') +
+          (x.link ? ' <span class="lnkmark">↗</span>' : '') + '</div>' +
         '<div class="mt">' +
           (x.cat ? '<span class="' + CATWORD[x.cat] + '">' + CATN[x.cat] + '</span>' : '') +
           (x.wall ? '<span>' + x.wall + ' 分钟</span>' : '') +
