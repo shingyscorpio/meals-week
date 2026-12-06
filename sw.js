@@ -3,7 +3,7 @@
    菜谱数据（recs.json、seed-recipes.json）不缓存到 SW 里——
    那是一天一变的东西，交给 localStorage 缓存 + 页面里的 no-store 请求处理，
    免得 SW 把旧菜单当新的发出来。 */
-var CACHE = 'week-v6';
+var CACHE = 'week-v7';
 var SHELL = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function(e){
