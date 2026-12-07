@@ -534,16 +534,19 @@
   /* 列表里的小箭头：一眼能看出这道菜有原链接 */
   .lnkmark{font-size:11.5px;color:#3C6B4F;font-weight:600;flex:none}
   .ref{margin:0 0 12px;font-size:13.5px;color:var(--ink3);line-height:2}
-  /* 换菜的两个入口：随机 / 自己挑 */
-  .swapopt{display:block;width:100%;text-align:left;font-family:inherit;cursor:pointer;
-    border:1px solid var(--line);background:#fff;border-radius:13px;padding:14px 15px;margin-bottom:9px}
-  .swapopt .t{display:block;font-size:16px;font-weight:600;color:var(--ink);letter-spacing:-.2px}
-  .swapopt .u{display:block;font-size:13px;color:var(--ink3);margin-top:4px}
-  .swapopt:active{background:#FAF9F6}
-  .swapopt.main{background:var(--pri);border-color:var(--pri)}
-  .swapopt.main .t{color:#fff}
-  .swapopt.main .u{color:#CBD8E2}
-  .swapopt.main:active{background:var(--pri2)}
+  /* 换菜两个键：并排钉在菜名右边 */
+  .dish .sw{font-size:12.5px;line-height:1.5;border-radius:8px;padding:3px 8px;flex:none;
+    font-family:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink2)}
+  .dish .sw.rand{color:#3C6B4F;border-color:#DEE9E0;background:#EDF3EE}
+  .dish .sw.self{color:var(--pri);border-color:#E3E7EC;background:#F5F8FB}
+  .dish .sw:active{opacity:.7}
+  /* 今天页：两个键放在做法下面，做宽一点 */
+  .swaprow{display:flex;gap:9px;margin-top:11px}
+  .swaprow .sw{flex:1;font-size:14px;line-height:1.6;border-radius:11px;padding:9px;font-weight:600;
+    font-family:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink2)}
+  .swaprow .sw.rand{color:#3C6B4F;border-color:#DEE9E0;background:#EDF3EE}
+  .swaprow .sw.self{color:var(--pri);border-color:#E3E7EC;background:#F5F8FB}
+  .swaprow .sw:active{opacity:.7}
 
   /* ---- 菜谱编辑器 ---- */
   .field{margin-bottom:11px}
@@ -629,7 +632,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-06 22:22';
+var BUILD = '2026-12-07 21:42';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -1340,7 +1343,7 @@ function planPut(d, m, key){
   if(x.cat) planReplace(d, m, x.cat, key); else planAppend(d, m, key);
 }
 
-/* ---------- 换一道：先问「随机」还是「自己挑」 ---------- */
+/* ---------- 换一道：随机 / 指定，两个平级的入口 ---------- */
 /* 候选：同分类，去掉当前这道；本周没用过的排前面 */
 function swapCands(d, m, cat){
   var used = usedInWeek(), cur = '';
@@ -1352,36 +1355,15 @@ function swapCands(d, m, cat){
   return { cur: cur, list: list, used: used };
 }
 /* 随机换：优先本周没出现过的，再在其中随机 */
-function swapRandom(d, m, cat, gate){
+function swapRandom(d, m, cat){
   var c = swapCands(d, m, cat);
   if(!c.list.length){ toast('这一类没别的菜了'); return; }
   var pool = c.list.filter(function(x){ return !c.used[x.key]; });
   if(!pool.length) pool = c.list;
-  var pick = gate != null && pool[gate % pool.length] ? pool[gate % pool.length]
-           : pool[Math.floor(Math.random() * pool.length)];
+  var pick = pool[Math.floor(Math.random() * pool.length)];
   planReplace(d, m, cat, pick.key);
   closeSheet(); render();
   toast('随机换成「' + pick.n + '」');
-}
-/* 两个入口：点一下就换 / 从列表里挑 */
-function sheetSwapChoice(d, m, cat){
-  var c = swapCands(d, m, cat);
-  var cur = c.cur && DISHES[c.cur] ? DISHES[c.cur].n : '';
-  if(!c.list.length){
-    openSheet('换一道' + (CATN[cat] || ''), '<div class="loading">这一类还没别的菜，去菜谱页加一道</div>');
-    return;
-  }
-  var pool = c.list.filter(function(x){ return !c.used[x.key]; });
-  if(!pool.length) pool = c.list;
-  var guess = pool[Math.floor(Math.random() * pool.length)];
-  var h = '';
-  h += '<button class="swapopt main" data-act="swapRand" data-d="' + d + '" data-m="' + m + '" data-cat="' + cat + '">' +
-       '<span class="t">随机换一道</span>' +
-       '<span class="u">大概会是「' + esc(guess.n) + '」' + (guess.wall ? ' · ' + guess.wall + ' 分钟' : '') + '</span></button>';
-  h += '<button class="swapopt" data-act="swapManual" data-d="' + d + '" data-m="' + m + '" data-cat="' + cat + '">' +
-       '<span class="t">自己挑</span>' +
-       '<span class="u">' + c.list.length + ' 道' + (CATN[cat] || '') + '，本周没用过的排前面</span></button>';
-  openSheet('换掉' + (cur ? '「' + cur + '」' : '这一道'), h);
 }
 
 /* ---------- 换一道：同分类全部候选，按「本周没用过」优先 ---------- */
@@ -1463,7 +1445,7 @@ function viewWeek(){
     '<div class="stat p"><b>' + st.p + '</b><span>蛋白</span></div>' +
     '<div class="stat f"><b>' + st.f + '</b><span>纤维</span></div>' +
     '<div class="stat c"><b>' + st.c + '</b><span>碳水</span></div></div>';
-  h += '<div class="sechead"><h2>这周菜单</h2><span class="meta">点菜名看做法 · ↻ 换菜</span></div>';
+  h += '<div class="sechead"><h2>这周菜单</h2><span class="meta">点菜名看做法 · 右边换菜</span></div>';
 
   days.forEach(function(d){
     var w = state.plan[d] || {}, isToday = (d === t), isPast = (d < t);
@@ -1501,7 +1483,8 @@ function viewWeek(){
             '<span class="dot ' + (CATCLS[x.cat] || '') + '"></span>' +
             '<span class="nm">' + esc(x.n) + '</span>' +
             '<span class="tm">' + (x.wall ? x.wall + '′' : '') + '</span>' +
-            '<button class="sw" data-act="showSwap" data-d="' + d + '" data-m="' + m + '" data-cat="' + x.cat + '">↻</button>' +
+            '<button class="sw rand" data-act="swapRand" data-d="' + d + '" data-m="' + m + '" data-cat="' + x.cat + '">随机</button>' +
+            '<button class="sw self" data-act="showSwap" data-d="' + d + '" data-m="' + m + '" data-cat="' + x.cat + '">指定</button>' +
             '</div>';
         });
       }
@@ -1544,8 +1527,10 @@ function dishTrow(k, d, m){
     if(tU || tB || tT){
       h += '<div class="ref">出处：' + srcLink(tU, tT) + (tB ? ' · @' + esc(tB) : '') + '</div>';
     }
-    h += '<div style="margin-top:8px"><button class="mini plain" data-act="showSwap" data-d="' + d +
-         '" data-m="' + m + '" data-cat="' + x.cat + '">换一道</button></div>';
+    h += '<div class="swaprow"><button class="sw rand" data-act="swapRand" data-d="' + d +
+         '" data-m="' + m + '" data-cat="' + x.cat + '">随机换</button>' +
+         '<button class="sw self" data-act="showSwap" data-d="' + d +
+         '" data-m="' + m + '" data-cat="' + x.cat + '">指定</button></div>';
     h += '</div>';
   }
   h += '</div>';
@@ -1812,15 +1797,11 @@ document.addEventListener('click', function(e){
   if(act === 'edSave'){ edSave(); return; }
   if(act === 'edDel'){ edDel(); return; }
   if(act === 'showSwap'){
-    sheetSwapChoice(el.getAttribute('data-d'), el.getAttribute('data-m'), el.getAttribute('data-cat'));
+    sheetSwap(el.getAttribute('data-d'), el.getAttribute('data-m'), el.getAttribute('data-cat'));
     return;
   }
   if(act === 'swapRand'){
     swapRandom(el.getAttribute('data-d'), el.getAttribute('data-m'), el.getAttribute('data-cat'));
-    return;
-  }
-  if(act === 'swapManual'){
-    sheetSwap(el.getAttribute('data-d'), el.getAttribute('data-m'), el.getAttribute('data-cat'));
     return;
   }
   if(act === 'swapTo'){
