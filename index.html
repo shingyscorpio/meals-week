@@ -323,6 +323,20 @@
   .nores b{display:block;font-size:14px;font-weight:600;color:var(--ink2);margin-bottom:6px}
   .nores .btn{margin:14px 4px 0;display:inline-block}
 
+  /* 早 / 晚 适配 */
+  .fitag{font-size:10px;white-space:nowrap}
+  .fitag.b{color:#B07A3E}.fitag.d{color:#527C96}
+  .fitline{display:flex;gap:15px;align-items:center;flex-wrap:wrap;font-size:12px;
+    color:var(--ink2);margin:1px 0 9px}
+  .fitdots{display:inline-flex;gap:3px;vertical-align:middle;margin-left:5px}
+  .fitdots i{width:7px;height:7px;border-radius:50%;background:#E6E1D8;display:inline-block}
+  .fitdots i.on{background:var(--warm)}
+  .fitdots.d i.on{background:var(--pri)}
+  .edfit{display:flex;gap:6px;flex-wrap:wrap}
+  .edfit button{border:1px solid var(--line);background:var(--card);border-radius:8px;color:var(--ink2);
+    font-size:11.5px;padding:5px 9px;font-family:inherit;cursor:pointer}
+  .edfit button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+
   /* 灵感卡 */
   .insp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px;
     box-shadow:var(--sh)}
@@ -655,7 +669,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-14 18:02';
+var BUILD = '2026-12-14 18:23';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -788,6 +802,45 @@ var DISHES = {};
 var BYCAT = {protein: [], fiber: [], carb: []};
 var DATA = { seedAt: '', recsAt: '', ready: false, err: '', demoSeed: false, demoRecs: false };
 
+/* ---------- 早 / 晚 适配分 ----------
+   0 不适合 · 1 勉强 · 2 可以 · 3 很合适。
+   种子菜谱里写了 fit:[早,晚]；没有的按时间/厨具推一个默认值。 */
+function autoFit(x){
+  var h = x.hand || 0, w = x.wall || x.cook || 0, v = x.vessel || '';
+  if(x.cat === 'carb'){
+    if(h <= 2 && w <= 4) return [3, 2];
+    if(v === 'pre' || v === 'microwave' || v === 'none') return [3, 2];
+    return [2, 3];
+  }
+  if(x.cat === 'fiber'){
+    if(h <= 3 && w <= 4) return [3, 2];
+    return (h >= 8 || w >= 12) ? [1, 3] : [2, 3];
+  }
+  if(h <= 2 && w <= 12 && ['egg','water','steamer'].indexOf(v) >= 0) return [3, 2];
+  if(h <= 6 && w <= 14) return [2, 3];
+  return (h >= 10 || w >= 18) ? [1, 3] : [2, 3];
+}
+function fitOf(x){
+  var f = x && x.fit;
+  if(Array.isArray(f) && f.length === 2) return [Number(f[0]) || 0, Number(f[1]) || 0];
+  return autoFit(x || {});
+}
+function fitScore(x, m){ return fitOf(x)[m === 'b' ? 0 : 1]; }
+function fitShort(x){ var f = fitOf(x); return '早' + f[0] + '晚' + f[1]; }
+function fitDots(n, cls){
+  var s = '<span class="fitdots ' + (cls || '') + '">';
+  for(var i = 1; i <= 3; i++) s += '<i class="' + (i <= n ? 'on' : '') + '"></i>';
+  return s + '</span>';
+}
+function fitName(x){
+  var b = fitScore(x, 'b'), d = fitScore(x, 'd');
+  if(b >= 3 && d <= 1) return '很适合早饭';
+  if(d >= 3 && b <= 1) return '很适合晚饭';
+  if(b === d) return '早晚都可以';
+  return b > d ? '偏早饭' : '偏晚饭';
+}
+var FITN = {3:'很合适', 2:'可以', 1:'勉强', 0:'不合适'};
+
 function dishBase(x){
   var needs = (x.needs || []).map(function(k){ return ING[k] || k; });
   var prep = (x.prep || []).map(function(p){
@@ -799,6 +852,7 @@ function dishBase(x){
     cat: x.cat || '', cuisine: x.cuisine || '',
     hand: x.hand || 0, wall: x.wall || 0,
     vessel: x.vessel || '', fire: x.fire || '', lv: x.lv || '',
+    fit: x.fit || autoFit(x),
     needs: needs, prep: prep,
     steps: x.m ? String(x.m)
       .replace(/\n\s*(?=\d+\s*[.、．)）])/g, '。')   /* 「换行 + 序号」先变成句号，下面才能切开 */
@@ -818,6 +872,7 @@ function dishRec(x){
     cat: x.cat || '', cuisine: x.cuisine || '',
     hand: x.hand || 0, wall: x.wall || x.cook || 0,
     vessel: x.vessel || '', fire: x.fire || '', lv: x.lv || '',
+    fit: x.fit || autoFit(x),
     needs: (x.needs || []).map(String),
     prep: (x.prep || []).map(String),
     steps: (x.steps || []).map(String),
@@ -931,8 +986,8 @@ function saveLib(key){
 
 /* ============================================================
    推荐引擎
-   早：蛋白挑动手少的，碳水挑现成/微波的，纤维挑凉拌免火的
-   晚：蛋白挑要动火、费点工夫的，纤维挑下锅炒的，碳水不设限
+   在此基础上再叠「早 / 晚 适配分」：先只挑适合这顿的（≥2），
+   池子不够才放宽；同分池里按适配分加权随机，3 分更容易被抽中。
    一周 42 道不重复，同一天两顿也不撞
    ============================================================ */
 function tierBP(x){ return x.hand <= 8 && x.wall <= 14; }
@@ -942,18 +997,24 @@ function tierDP(x){ return x.wall >= 12 || x.hand >= 10; }
 function tierDF(x){ return ['pan','water','airfryer','steamer'].indexOf(x.vessel) >= 0 && x.wall >= 6; }
 function anyT(){ return true; }
 
-function takeFrom(list, used, tierFn){
-  var a = list.filter(function(x){ return tierFn(x) && !used[x.key]; });
+function takeFrom(list, used, tierFn, kind){
+  var a = list.filter(function(x){ return tierFn(x) && !used[x.key] && fitScore(x, kind) >= 2; });
+  if(!a.length) a = list.filter(function(x){ return tierFn(x) && !used[x.key]; });
+  if(!a.length) a = list.filter(function(x){ return !used[x.key] && fitScore(x, kind) >= 2; });
   if(!a.length) a = list.filter(function(x){ return !used[x.key]; });
   if(!a.length) a = list;            /* 池子真不够，允许重复 */
-  return pickOne(a);
+  /* 适配分越高权重越大：3 分 7 倍，2 分 5 分，1 分 3 分，0 分 1 倍 */
+  var tw = 0, ws = a.map(function(x){ var w = 1 + 2 * fitScore(x, kind); tw += w; return w; });
+  var r = Math.random() * tw;
+  for(var i = 0; i < a.length; i++){ r -= ws[i]; if(r <= 0) return a[i]; }
+  return a[a.length - 1];
 }
 function genMeal(kind, used){
-  var p = takeFrom(BYCAT.protein, used, kind === 'b' ? tierBP : tierDP);
+  var p = takeFrom(BYCAT.protein, used, kind === 'b' ? tierBP : tierDP, kind);
   used[p.key] = 1;
-  var f = takeFrom(BYCAT.fiber, used, kind === 'b' ? tierBF : tierDF);
+  var f = takeFrom(BYCAT.fiber, used, kind === 'b' ? tierBF : tierDF, kind);
   used[f.key] = 1;
-  var c = takeFrom(BYCAT.carb, used, kind === 'b' ? tierBC : anyT);
+  var c = takeFrom(BYCAT.carb, used, kind === 'b' ? tierBC : anyT, kind);
   used[c.key] = 1;
   return [p.key, f.key, c.key];
 }
@@ -995,7 +1056,10 @@ function prunePlan(){
         var has = kept.some(function(k){ return DISHES[k] && DISHES[k].cat === cat; });
         if(has) return;
         var pool = (BYCAT[cat] || []).filter(function(x){ return kept.indexOf(x.key) < 0; });
-        if(pool.length) kept.push(pickOne(pool).key);
+        if(pool.length){
+          var good = pool.filter(function(x){ return fitScore(x, m) >= 2; });
+          kept.push(pickOne(good.length ? good : pool).key);
+        }
       });
       w[m] = kept; changed = true;
     });
@@ -1112,6 +1176,9 @@ function showDish(key){
        (x.wall ? ' · 约 ' + x.wall + ' 分钟' : '') +
        (x.vessel ? ' · ' + (DEVN[x.vessel] || x.vessel) : '') + '</b>' +
        (x.why ? esc(x.why) : '') + '</div>';
+  h += '<div class="fitline">' + fitName(x) +
+    '：早饭' + fitDots(fitScore(x, 'b')) +
+    '晚饭' + fitDots(fitScore(x, 'd'), 'd') + '</div>';
   /* 出处：基础菜谱用 link（下厨房/B站原链接），灵感菜用 ref。放最上面，不用滑到底 */
   var srcUrl = x.link || (x.ref && x.ref.url) || '';
   var srcBy  = x.by   || (x.ref && x.ref.author) || '';
@@ -1185,6 +1252,7 @@ function edFromDish(k){
     m: (x.steps || []).join('\n'),
     link: x.link || (x.ref && x.ref.url) || '',
     by: x.by || (x.ref && x.ref.author) || '',
+    fit: fitOf(x).slice(),
     note: x.note || '', lv: x.lv || 'L2', cuisine: x.cuisine || '中式',
     /* 基础菜谱改过之后，key 还是原 key，只是标记成「覆盖」 */
     _over: x.src === 'base' ? 1 : 0
@@ -1246,6 +1314,14 @@ function renderEditor(){
       ED_TIMEN[edTimeKey(d)] + ' · ' + (ED_FIREN[d.fire] || d.fire || '') +
       '</span><button data-act="edAuto">不对，改</button></div>';
   }
+  /* ③b 适合哪一餐：排菜时优先用这个分 */
+  ['b','d'].forEach(function(m){
+    h += '<div class="field"><span>适合' + (m === 'b' ? '早饭' : '晚饭') + '</span><div class="edfit">' +
+      [3,2,1,0].map(function(n){
+        return '<button class="' + (fitScore(d, m) === n ? 'on' : '') +
+          '" data-act="edFit" data-m="' + m + '" data-v="' + n + '">' + FITN[n] + '</button>';
+      }).join('') + '</div></div>';
+  });
   /* ④ 用料：写名字就行，自动生成采购清单靠它 */
   h += '<div class="field"><span>用料</span><input id="e_needs" value="' + esc((d.needs || []).join('、')) +
     '" placeholder="五花肉、青椒、蒜（用、或逗号隔开）"></div>';
@@ -1326,6 +1402,7 @@ function edSave(){
     n: d.n, cat: d.cat, cuisine: d.cuisine || '',
     hand: d.hand || 0, wall: d.wall || 0,
     vessel: d.vessel || '', fire: d.fire || 'none', lv: d.lv || 'L2',
+    fit: fitOf(d).slice(),
     needs: (d.needs || []).slice(), prep: [],
     steps: steps, ref: null, why: '',
     link: safeUrl(d.link), by: d.by || '', tt: '',
@@ -1387,15 +1464,19 @@ function swapCands(d, m, cat){
   ((state.plan[d] || {})[m] || []).forEach(function(k){ if(DISHES[k] && DISHES[k].cat === cat) cur = k; });
   var list = allOf(cat).filter(function(x){ return x.key !== cur; });
   list.sort(function(a, b){
-    return (used[a.key] ? 1 : 0) - (used[b.key] ? 1 : 0) || (a.wall || 0) - (b.wall || 0);
+    return (used[a.key] ? 1 : 0) - (used[b.key] ? 1 : 0)
+      || (fitScore(b, m) - fitScore(a, m))
+      || (a.wall || 0) - (b.wall || 0);
   });
   return { cur: cur, list: list, used: used };
 }
-/* 随机换：优先本周没出现过的，再在其中随机 */
+/* 随机换：优先这顿适配的、且本周没出现过的，再在其中随机 */
 function swapRandom(d, m, cat){
   var c = swapCands(d, m, cat);
   if(!c.list.length){ toast('这一类没别的菜了'); return; }
-  var pool = c.list.filter(function(x){ return !c.used[x.key]; });
+  var pool = c.list.filter(function(x){ return !c.used[x.key] && fitScore(x, m) >= 2; });
+  if(!pool.length) pool = c.list.filter(function(x){ return !c.used[x.key]; });
+  if(!pool.length) pool = c.list.filter(function(x){ return fitScore(x, m) >= 2; });
   if(!pool.length) pool = c.list;
   var pick = pool[Math.floor(Math.random() * pool.length)];
   planReplace(d, m, cat, pick.key);
@@ -1403,22 +1484,25 @@ function swapRandom(d, m, cat){
   toast('随机换成「' + pick.n + '」');
 }
 
-/* ---------- 换一道：同分类全部候选，按「本周没用过」优先 ---------- */
+/* ---------- 换一道：同分类候选，按「这顿合适 + 本周没用过」排序 ---------- */
 function sheetSwap(d, m, cat){
   var used = usedInWeek();
   var cur = '';
   ((state.plan[d] || {})[m] || []).forEach(function(k){ if(DISHES[k] && DISHES[k].cat === cat) cur = k; });
   var list = allOf(cat);
   list.sort(function(a, b){
-    return (used[a.key] ? 1 : 0) - (used[b.key] ? 1 : 0) || (a.wall || 0) - (b.wall || 0);
+    return (used[a.key] ? 1 : 0) - (used[b.key] ? 1 : 0)
+      || (fitScore(b, m) - fitScore(a, m))
+      || (a.wall || 0) - (b.wall || 0);
   });
-  var h = '';
+  var h = '<div class="info">按' + (m === 'b' ? '早饭' : '晚饭') + '的合适程度排，越上面越配。</div>';
   if(!list.length){ h = '<div class="loading">这一类还没有别的菜</div>'; }
   list.forEach(function(x){
     var tag = x.key === cur ? '当前' : (used[x.key] ? '本周有' : '换');
     h += '<button class="pickitem" data-act="swapTo" data-d="' + d + '" data-m="' + m +
       '" data-cat="' + cat + '" data-k="' + x.key + '">' +
-      '<span>' + esc(x.n) + '<span class="s"> · ' + (x.wall ? x.wall + ' 分钟' : '现成') + '</span></span>' +
+      '<span>' + esc(x.n) + '<span class="s"> · ' + (x.wall ? x.wall + ' 分钟' : '现成') +
+      ' · ' + fitShort(x) + '</span></span>' +
       '<span class="s' + (x.key === cur ? '' : used[x.key] ? ' warnx' : '') + '">' + tag + '</span></button>';
   });
   openSheet('换一道' + (CATN[cat] || ''), h);
@@ -1432,14 +1516,16 @@ function sheetAdd(d, m){
   var list = Object.keys(DISHES).map(function(k){ return DISHES[k]; })
     .filter(function(x){ return !inMeal[x.key]; });
   list.sort(function(a, b){
+    var fa = fitScore(a, m), fb = fitScore(b, m);
     var ca = ['protein','fiber','carb'].indexOf(a.cat), cb = ['protein','fiber','carb'].indexOf(b.cat);
-    return (ca - cb) || (a.wall || 0) - (b.wall || 0);
+    return (fb - fa) || (ca - cb) || (a.wall || 0) - (b.wall || 0);
   });
-  var h = '';
+  var h = '<div class="info">按' + (m === 'b' ? '早饭' : '晚饭') + '的合适程度排，越上面越配。</div>';
   list.forEach(function(x){
     h += '<button class="pickitem" data-act="addTo" data-d="' + d + '" data-m="' + m + '" data-k="' + x.key + '">' +
       '<span><span class="dot ' + (CATCLS[x.cat] || '') + '" style="margin-right:7px"></span>' +
-      esc(x.n) + '<span class="s"> · ' + (CATN[x.cat] || '') + (x.wall ? ' · ' + x.wall + ' 分钟' : '') + '</span></span>' +
+      esc(x.n) + '<span class="s"> · ' + (CATN[x.cat] || '') + (x.wall ? ' · ' + x.wall + ' 分钟' : '') +
+      ' · ' + fitShort(x) + '</span></span>' +
       '<span class="s' + (used[x.key] ? ' warnx' : '') + '">' + (used[x.key] ? '本周有' : '加') + '</span></button>';
   });
   if(!list.length) h = '<div class="loading">没有可加的了</div>';
@@ -1451,14 +1537,15 @@ function sheetPlace(key){
   var x = DISHES[key];
   if(!x) return;
   var days = weekDays(), h = '';
-  h += '<div class="info">' + (CATN[x.cat] || '') + '类，会替换那一顿同一个分类，没有就加上。</div>';
+  h += '<div class="info">' + (CATN[x.cat] || '') + '类，会替换那一顿同一个分类，没有就加上。<br>这道' +
+    fitName(x) + '：早饭 ' + fitScore(x, 'b') + ' 分 · 晚饭 ' + fitScore(x, 'd') + ' 分（满分 3）</div>';
   days.forEach(function(d){
     h += '<div class="daybreak">' + dowName(d) + ' · ' + mdText(d) + (d === todayYmd() ? ' · 今天' : '') + '</div>';
     ['b','d'].forEach(function(m){
       var arr = ((state.plan[d] || {})[m] || []).map(function(k){ return DISHES[k] ? DISHES[k].n : ''; })
         .filter(Boolean);
       h += '<button class="slot" data-act="placeTo" data-k="' + key + '" data-d="' + d + '" data-m="' + m + '">' +
-        '<span class="d">' + (m === 'b' ? '早饭' : '晚饭') + '</span>' +
+        '<span class="d">' + (m === 'b' ? '早饭' : '晚饭') + ' · ' + fitScore(x, m) + ' 分</span>' +
         '<span class="cur">' + (arr.length ? esc(arr.join(' · ')) : '空着') + '</span>' +
         '<span class="go">放这</span></button>';
     });
@@ -1690,6 +1777,8 @@ function recListHtml(){
           (x.cat ? '<span class="' + CATWORD[x.cat] + '">' + CATN[x.cat] + '</span>' : '') +
           (x.wall ? '<span>' + x.wall + ' 分钟</span>' : '') +
           (x.cuisine ? '<span>' + esc(x.cuisine) + '</span>' : '') +
+          ((fitScore(x, 'b') >= 3 && fitScore(x, 'd') <= 1) ? '<span class="fitag b">偏早</span>'
+            : (fitScore(x, 'd') >= 3 && fitScore(x, 'b') <= 1) ? '<span class="fitag d">偏晚</span>' : '') +
           (x.by ? '<span class="by">' + esc(x.by) + '</span>' : '') +
         '</div>' +
         (x.needs && x.needs.length ? '<div class="needs">' + esc(x.needs.join('、')) + '</div>' : '') +
@@ -1889,6 +1978,13 @@ document.addEventListener('click', function(e){
   if(act === 'edPasteOpen'){ edReadBack(); EDIT.pasteOpen = 1; renderEditor(); return; }
   if(act === 'edCat'){ edReadBack(); EDIT.d.cat = el.getAttribute('data-v'); renderEditor(); return; }
   if(act === 'edFire'){ edReadBack(); EDIT.d.fire = el.getAttribute('data-v'); renderEditor(); return; }
+  if(act === 'edFit'){
+    edReadBack();
+    var fm = el.getAttribute('data-m'), fv = Number(el.getAttribute('data-v')) || 0;
+    var nf = fitOf(EDIT.d);
+    nf[fm === 'b' ? 0 : 1] = fv;
+    EDIT.d.fit = nf; renderEditor(); return;
+  }
   if(act === 'edTime'){
     edReadBack();
     var tv = ED_TIMEV[el.getAttribute('data-v')];
