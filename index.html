@@ -708,7 +708,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-14 21:27';
+var BUILD = '2026-12-14 21:41';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -896,6 +896,8 @@ var NU_AGE = {
   '65-74':{m:{e:1900,p:72,vd:15,va:730},f:{e:1550,p:62,vd:15,va:640},mix:{e:1725,p:67,vd:15,va:685}},
   '75+':{m:{e:1800,p:72,vd:15,va:710},f:{e:1500,p:62,vd:15,va:600},mix:{e:1650,p:67,vd:15,va:655}}
 };
+/* 界面只显示方案名，不显示年龄段 */
+var NU_PLAN_NAME = { '60-64':'家常', '65-74':'轻盈', '75+':'轻养' };
 var NUTRI_META = [
   {k:'p',n:'蛋白质',tip:'蛋、奶、豆制品、瘦肉'},
   {k:'fb',n:'膳食纤维',tip:'全谷杂豆、叶菜、菌菇'},
@@ -1143,21 +1145,20 @@ function weekScore(plan){
 }
 function nutriAdvice(plan){
   var w=planNu(plan), f=planFood(plan), out=[], sc=weekScore(plan);
-  if(w.cov.e<0.85) out.push('能量偏低，可把一道清淡菜换成更顶饱的薯类或杂粮。');
-  else if(w.cov.e>1.10) out.push('能量偏高，主食别再加量，优先换清淡菜。');
-  if(w.cov.p<0.95) out.push('蛋白不够，早餐和晚饭各留一道蛋/奶/豆/鱼肉。');
-  if(w.cov.fb<0.9) out.push('纤维偏少，把一道精米面换成燕麦、杂粮或深色菜。');
-  if(w.cov.ca<0.85) out.push('钙不够，奶类不在菜谱里，建议每天另加一杯奶或酸奶。');
-  if((f.cnt.aqua||0)<2) out.push('本周鱼虾不到 2 次，可把一道红肉换成水产。');
-  if((f.cnt.red||0)>3) out.push('红肉偏多，换成禽肉、鱼或豆制品更稳。');
-  if((f.g.dark||0)<(weekTarget('fb')*0.3)) out.push('深色蔬菜偏少，优先选菠菜、菜心、西兰花。');
-  if(!out.length) out.push('本周结构挺齐，照这个节奏做就行。');
+  if(w.cov.e<0.85) out.push('能量稍轻，可以换一道薯类或杂粮顶一顶。');
+  else if(w.cov.e>1.10) out.push('能量稍足，主食不用再加，换道清淡菜更舒服。');
+  if(w.cov.p<0.95) out.push('蛋白还能再补一点，早晚各留一道蛋、奶、豆或鱼。');
+  if(w.cov.fb<0.9) out.push('纤维差一点，把一道精米面换成燕麦或杂粮就好。');
+  if(w.cov.ca<0.85) out.push('钙还差一点，菜谱外每天加杯奶或酸奶就补上了。');
+  if((f.cnt.aqua||0)<2) out.push('这周鱼虾还没排到 2 次，拿一道红肉换水产挺合适。');
+  if((f.cnt.red||0)>3) out.push('红肉排得有点密，换道禽肉、鱼或豆制品更清爽。');
+  if((f.g.dark||0)<(weekTarget('fb')*0.3)) out.push('深色菜少了一点，菠菜、菜心、西兰花都合适。');
+  if(!out.length) out.push('这周搭配挺匀，照这个节奏做就行。');
   return out.slice(0,3);
 }
 function nutriLabel(){
   var who={mix:'均值',m:'男',f:'女'}[nutriWho()];
-  var age={ '60-64':'60–64 岁','65-74':'65–74 岁','75+':'75 岁以上' }[nutriAge()];
-  return nutriMouths()+' 人 · '+age+' · '+who;
+  return nutriMouths()+' 人 · '+(NU_PLAN_NAME[nutriAge()]||'家常')+' · '+who;
 }
 function nutriStripHtml(){
   if(!DATA.ready) return '';
@@ -1168,7 +1169,7 @@ function nutriStripHtml(){
     '<i class="'+((f.cnt.red||0)<=3?'':'miss')+'">红肉 '+(f.cnt.red||0)+' 次</i>',
     '<i class="'+(w.cov.fb>=0.9?'':'warn')+'">纤维 '+Math.round(w.cov.fb*100)+'%</i>'];
   return '<div class="nutri-card"><div class="nh"><b>本周营养 · '+nutriLabel()+'</b>' +
-    '<span>早/晚两顿 · 全天口径</span></div>' +
+    '<span>按早、晚两顿安排</span></div>' +
     '<div class="nu-strip">'+bits.join('')+'</div>' +
     '<div class="nbtns"><button data-act="nutri">看营养周报</button>' +
     '<button data-act="optimize">按综合分优化</button></div></div>';
@@ -1187,10 +1188,10 @@ function nutriHtml(){
   h += '<div class="nh"><b>本周营养 · '+nutriLabel()+'</b><span>综合 '+Math.round(score)+' / 100</span></div>';
   h += '<div class="nu-set">' +
     '<button data-act="nuWho" class="'+(nutriWho()==='mix'?'on':'')+'">'+({mix:'均值',m:'男',f:'女'}[nutriWho()])+'</button>' +
-    '<button data-act="nuAge">'+({ '60-64':'60–64 岁','65-74':'65–74 岁','75+':'75 岁以上' }[nutriAge()])+'</button>' +
+    '<button data-act="nuAge" title="切换营养方案">'+NU_PLAN_NAME[nutriAge()]+'</button>' +
     '<button data-act="nuMouths">'+nutriMouths()+' 人</button>' +
     '<button data-act="nuScope">'+(sc>=1?'两顿=全天':'覆盖 '+Math.round(sc*100)+'%')+'</button></div>';
-  h += '<div class="nu-sec">三大营养素供能比 · 目标 10–20 / 20–30 / 50–65</div>';
+  h += '<div class="nu-sec">蛋白 / 脂肪 / 碳水 占比 · 建议 10–20 / 20–30 / 50–65</div>';
   h += '<div class="nu-macro"><i class="p" style="width:'+Math.min(100,w.macro.p)+'%"></i>' +
        '<i class="f" style="width:'+Math.min(100,w.macro.f)+'%"></i>' +
        '<i class="c" style="width:'+Math.max(0,100-w.macro.p-w.macro.f)+'%"></i></div>';
@@ -1215,15 +1216,15 @@ function nutriHtml(){
   h += fgRow('奶类',f.g.milk||0,300*scale,500*scale,'g');
   h += fgRow('大豆坚果',(f.g.soy||0)+(f.g.nut||0),25*scale,35*scale,'g');
   h += fgRow('烹调油',f.g.oil||0,25*scale,30*scale,'g');
-  h += '<div class="nu-sec">7 天结构 · 越高越齐</div><div class="nu-days">';
+  h += '<div class="nu-sec">7 天结构 · 每天达标项数</div><div class="nu-days">';
   days.forEach(function(d){
     var dn=dayNuOf(state.plan,d), hits=dn.hit;
     h += '<div class="nu-day"><i class="'+(hits>=9?'ok':hits>=5?'mid':'low')+'"></i>'+mdText(d)+'<br>'+hits+'/12</div>';
   });
   h += '</div>';
-  h += '<div class="nu-advice'+(adv.length===1&&/挺齐/.test(adv[0])?' ok':'')+'">' +
+  h += '<div class="nu-advice'+(adv.length===1&&/挺匀/.test(adv[0])?' ok':'')+'">' +
     adv.map(function(x){ return '<div>'+esc(x)+'</div>'; }).join('')+'</div>';
-  h += '<div class="nu-note">依据《中国居民膳食指南（2022）》和 DRIs（2023），按 60 岁以上口径：热量取软区间，蛋白与微量营养素设下限。' +
+  h += '<div class="nu-note">依据《中国居民膳食指南（2022）》和 DRIs（2023），热量取宽松区间，蛋白与微量营养素优先保证。' +
        '食材按一人份家常量估、油盐按锅型补，误差约 ±20%；慢性肾病、糖尿病等请遵医嘱。</div>';
   h += '<div class="btnrow" style="margin-top:12px"><button class="btn primary" data-act="optimize">按综合分优化</button>' +
        '<button class="btn ghost" data-act="closeSheet">关掉</button></div></div>';
@@ -1300,7 +1301,7 @@ function defaults(){
     lib: [],           /* 自己收进菜谱的菜 */
     fold: {},          /* 收起来的天，按日期记 */
     open: {},
-    /* 营养口径：2 人、60–64 岁、一男一女均值、一天就早/晚两顿 */
+    /* 营养口径：2 人、家常方案、一男一女均值、一天就早/晚两顿 */
     nutri: {who:'mix', age:'60-64', mouths:2, scope:1, weight:0},
     eaten: {},         /* 菜 key → 最近一次标记做了的日期 */
     locks: {}          /* '日期.顿.分类' → 指定的菜 key */
