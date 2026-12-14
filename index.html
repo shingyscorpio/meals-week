@@ -624,6 +624,45 @@
   .addbtn{flex:1;font-family:inherit;font-size:13.5px;font-weight:600;padding:11px;border-radius:12px;
     border:1px dashed #B9C6D2;background:#F4F6F8;color:var(--pri);cursor:pointer}
   .addbtn:active{background:#EAEEF2}
+  /* ---------- 营养 ---------- */
+  .nutri-card{background:#F7F6F1;border:1px solid #E7E4DA;border-radius:14px;padding:11px 12px;margin:10px 0;
+    box-sizing:border-box;width:100%;max-width:100%;overflow:hidden}
+  .nutri-card .nh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .nutri-card .nh b{font-size:14px;color:var(--ink);font-weight:600}
+  .nutri-card .nh span{font-size:11px;color:var(--ink3)}
+  .nutri-card .nbtns{display:flex;gap:6px;margin-top:8px}
+  .nutri-card .nbtns button{font-family:inherit;font-size:11.5px;padding:5px 9px;border-radius:9px;
+    border:1px solid #D9DFD6;background:#fff;color:#3C6B4F;cursor:pointer}
+  .nu-strip{display:flex;gap:6px;margin:8px 0 2px;flex-wrap:wrap}
+  .nu-strip i{font-style:normal;font-size:11px;padding:3px 7px;border-radius:7px;background:#E9EEE7;color:#3C6B4F}
+  .nu-strip i.warn{background:#FBF0DC;color:#8A6420}
+  .nu-strip i.miss{background:#F9E9E3;color:#A0503A}
+  .nu-sec{font-size:11px;color:var(--ink3);margin:12px 0 6px}
+  .nu-row{display:grid;grid-template-columns:52px minmax(0,1fr) 76px;gap:5px;align-items:center;font-size:10.8px;margin:5px 0;min-width:0}
+  .nu-row .lab{color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nu-row .track{height:7px;border-radius:5px;background:#E6E9E2;overflow:hidden;min-width:0}
+  .nu-row .track i{display:block;height:100%;border-radius:5px;background:#4C936A}
+  .nu-row .track i.low{background:#D89A45}
+  .nu-row .track i.high{background:#C86E55}
+  .nu-row .val{text-align:right;color:var(--ink3);font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nu-macro{display:flex;height:9px;border-radius:6px;overflow:hidden;background:#E6E9E2}
+  .nu-macro i{display:block;height:100%}
+  .nu-macro .p{background:#5B8CA8}.nu-macro .f{background:#D9A24A}.nu-macro .c{background:#6FA27C}
+  .nu-lg{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3);margin-top:4px}
+  .nu-advice{margin-top:10px;background:#FBF0DC;color:#8A6420;border-radius:10px;padding:9px 10px;
+    font-size:12px;line-height:1.6}
+  .nu-advice.ok{background:#EAF2E9;color:#3C6B4F}
+  .nu-note{font-size:10.5px;color:var(--ink3);line-height:1.6;margin-top:8px}
+  .nu-days{display:flex;gap:5px;margin-top:7px}
+  .nu-day{flex:1;text-align:center;font-size:10px;color:var(--ink3)}
+  .nu-day i{display:block;height:30px;border-radius:6px;background:#E6E9E2;margin-bottom:3px}
+  .nu-day i.ok{background:#6FA27C}.nu-day i.mid{background:#D9A24A}.nu-day i.low{background:#C86E55}
+  .nu-set{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .nu-set button{font-family:inherit;font-size:11.5px;padding:5px 9px;border-radius:9px;
+    border:1px solid #D9DFD6;background:#fff;color:var(--ink2);cursor:pointer}
+  .nu-set button.on{background:#3C6B4F;border-color:#3C6B4F;color:#fff}
+  .nu-dishnu{font-size:11px;color:var(--ink3);margin-top:5px}
+  .nu-dishnu b{color:#3C6B4F;font-weight:600}
 </style>
 </head>
 <body>
@@ -669,7 +708,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-14 20:46';
+var BUILD = '2026-12-14 21:27';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -699,6 +738,498 @@ var ING = {
   lotus:'莲藕', scallion:'大葱',
   greenBean:'豆角', riceCake:'年糕', sausage:'腊肠', butter:'黄油'
 };
+
+/* ============================================================
+   营养成分（从 meals 迁来）
+   数字是每 100 g 可食部生重；中式食材取《中国食物成分表》第 6 版，
+   西式缺项用 USDA 补。菜谱不写克数，按家常份量估默认值，再按锅型补油盐。
+   这是结构性估算（±20%），不是称重，也不是医嘱。
+   ============================================================ */
+var NUTRI_KEYS = ['e','p','fat','cho','fb','ca','fe','zn','va','vc','vd','b1','b2','fol','k','mg','na'];
+var NUTRI_NAMES = {e:'能量',p:'蛋白质',fat:'脂肪',cho:'碳水',fb:'膳食纤维',ca:'钙',fe:'铁',
+  zn:'锌',va:'维生素A',vc:'维生素C',vd:'维生素D',b1:'维生素B1',b2:'维生素B2',
+  fol:'叶酸',k:'钾',mg:'镁',na:'钠'};
+var NUTRI_UNIT = {e:'kcal',p:'g',fat:'g',cho:'g',fb:'g',ca:'mg',fe:'mg',zn:'mg',va:'μg',
+  vc:'mg',vd:'μg',b1:'mg',b2:'mg',fol:'μg',k:'mg',mg:'mg',na:'mg'};
+var NUTRI = {
+  egg:[144,13.3,8.8,2.8,0,56,2.0,1.10,234,0,2.0,0.11,0.27,47,154,10,131.5],
+  yogurt:[72,2.5,2.7,9.3,0,118,0.4,0.53,26,1,0.1,0.03,0.15,11,150,12,39.8],
+  milk:[65,3.3,3.6,4.9,0,107,0.3,0.42,24,1,0.3,0.03,0.14,5,109,11,37.2],
+  tofuSoft:[57,5.7,3.5,2.0,0.4,113,1.0,0.60,0,0,0,0.04,0.03,20,125,36,6.4],
+  tofuFirm:[116,9.2,8.1,3.0,0.5,105,1.5,0.74,0,0,0,0.05,0.03,40,106,63,7.3],
+  chickpea:[164,8.9,2.6,27.4,7.6,49,2.9,1.53,1,1.3,0,0.12,0.06,172,291,48,7],
+  beef:[107,22.2,0.9,2.4,0,3,2.8,3.71,4,0,0.1,0.03,0.12,6,330,25,53.6],
+  pork:[155,20.2,7.9,0.7,0,6,1.5,2.30,5,0,0.1,0.47,0.12,5,317,28,43.2],
+  porkMince:[143,20.3,6.2,1.5,0,6,1.4,2.20,5,0,0.1,0.22,0.16,5,300,20,57],
+  porkBelly:[349,13.6,30.8,2.4,0,6,1.0,1.6,6,0,0.2,0.24,0.09,3,204,12,59],
+  ribs:[278,16.5,23.0,0,0,10,1.5,2.2,5,0,0.1,0.08,0.12,5,280,25,55],
+  chickenBreast:[118,19.4,5.0,2.5,0,3,0.6,0.51,16,0,0.2,0.07,0.13,4,338,28,34.4],
+  chickenThigh:[181,16.0,13.0,0,0,6,1.5,1.12,44,0,0.2,0.02,0.14,6,242,7,64.4],
+  bacon:[260,17.0,21.0,2.0,0,8,1.5,1.8,0,0,0.2,0.30,0.10,2,250,15,800],
+  luncheon:[229,9.4,15.9,6.5,0,6,1.3,1.5,0,0,0,0.24,0.09,3,220,12,981],
+  sausage:[508,22.0,45.0,8.0,0,5,2.0,3.0,0,0,0.3,0.20,0.15,5,300,20,1200],
+  shrimp:[93,18.6,0.8,2.8,0,62,1.5,1.5,15,0,0.1,0.01,0.07,5,215,43,165],
+  spinach:[23,2.9,0.4,3.6,2.2,66,2.9,0.85,487,32,0,0.04,0.11,110,311,58,85.6],
+  waterSpinach:[20,2.2,0.3,3.6,1.4,99,2.3,0.39,253,25,0,0.03,0.08,78,243,29,94.3],
+  choySum:[25,2.8,0.5,3.5,1.7,96,1.2,0.5,160,44,0,0.05,0.10,90,236,26,61],
+  yuChoy:[23,1.8,0.5,3.8,1.1,108,1.2,0.33,103,36,0,0.04,0.11,90,210,22,55.8],
+  lettuce:[15,1.3,0.3,2.0,0.7,34,0.9,0.27,99,13,0,0.03,0.06,73,170,18,32.8],
+  chrysanthemum:[24,1.9,0.3,3.9,1.2,73,2.5,0.35,252,18,0,0.04,0.09,110,220,20,161],
+  cilantro:[31,1.8,0.4,6.2,1.2,101,2.9,0.45,193,48,0,0.04,0.14,49,272,33,48.5],
+  cabbage:[24,1.5,0.2,4.6,1.0,49,0.6,0.25,12,40,0,0.03,0.03,43,124,12,27.2],
+  babyCabbage:[13,1.4,0.2,2.4,1.0,40,0.5,0.2,30,25,0,0.03,0.03,50,150,10,20],
+  broccoli:[36,4.1,0.6,4.3,1.6,67,1.0,0.78,100,51,0,0.09,0.13,116,293,21,18.8],
+  tomato:[20,0.9,0.2,4.0,1.2,10,0.4,0.13,46,19,0,0.03,0.03,22,163,9,5],
+  cucumber:[16,0.8,0.2,2.9,0.5,24,0.5,0.18,15,9,0,0.02,0.03,8,102,15,4.9],
+  carrot:[39,1.0,0.2,8.8,2.8,32,1.0,0.23,688,13,0,0.04,0.03,14,190,14,71.4],
+  zucchini:[19,0.8,0.2,3.8,0.6,15,0.3,0.12,5,6,0,0.03,0.03,20,92,9,5],
+  greenPepper:[22,1.0,0.2,5.4,1.4,14,0.8,0.19,57,72,0,0.03,0.03,15,209,12,3.3],
+  eggplant:[23,1.1,0.2,4.9,1.3,24,0.5,0.23,8,5,0,0.03,0.03,14,142,13,5.4],
+  okra:[25,1.9,0.2,4.9,3.2,45,0.5,0.3,35,10,0,0.05,0.06,60,95,30,3],
+  pumpkin:[23,0.7,0.1,5.3,1.8,16,0.4,0.14,74,8,0,0.03,0.04,10,145,8,0.8],
+  loofah:[20,1.0,0.2,4.2,1.0,14,0.4,0.3,15,12,0,0.03,0.04,12,120,10,5],
+  greenBean:[30,2.5,0.3,6.5,2.1,35,0.9,0.5,40,20,0,0.05,0.08,40,200,20,5],
+  mushroom:[20,2.7,0.1,4.1,2.1,6,1.2,0.92,0,2,0.2,0.08,0.35,17,312,9,8.3],
+  enoki:[32,2.4,0.4,6.0,2.7,2,1.4,0.39,5,2,0.2,0.15,0.19,21,195,17,4.3],
+  shiitakeFresh:[26,2.2,0.3,5.2,3.3,2,0.3,0.66,0,1,0.4,0.08,0.08,30,20,11,1.4],
+  shiitake:[274,20.0,1.2,61.7,31.6,83,10.5,8.57,0,5,3.0,0.19,1.26,163,464,147,11.2],
+  woodEar:[27,1.5,0.2,6.0,2.6,34,5.5,0.53,3,1,0,0.01,0.05,8,52,15,8.5],
+  nori:[250,26.7,1.1,44.1,21.6,264,54.9,2.47,228,2,0,0.27,1.02,116,1796,105,710],
+  potato:[77,2.0,0.2,17.2,0.7,8,0.8,0.37,1,27,0,0.08,0.04,21,342,23,2.7],
+  sweetPotato:[106,1.4,0.2,25.2,1.6,23,0.5,0.15,125,26,0,0.05,0.04,11,130,12,28.5],
+  purpleSweetPotato:[100,1.3,0.2,23.5,1.8,20,0.5,0.15,110,18,0,0.05,0.04,10,150,12,25],
+  yam:[57,1.9,0.2,12.4,0.8,16,0.3,0.27,3,5,0,0.05,0.02,7,213,20,18.6],
+  corn:[112,4.0,1.2,22.8,2.9,3,1.1,0.90,7,16,0,0.16,0.11,12,238,32,1.1],
+  onion:[40,1.1,0.2,9.0,0.9,24,0.6,0.23,3,8,0,0.03,0.03,16,147,15,4.4],
+  lotus:[74,1.9,0.2,17.2,2.2,45,0.7,0.5,3,44,0,0.09,0.10,13,243,23,3],
+  scallion:[30,1.0,0.2,6.5,1.3,20,0.5,0.3,10,10,0,0.03,0.05,15,180,15,3],
+  rice:[116,2.6,0.3,25.9,0.3,7,0.3,0.3,0,0,0,0.02,0.03,3,30,10,2.5],
+  mixedGrain:[350,8.5,2.5,72.0,3.5,30,2.5,2.0,0,0,0,0.25,0.12,30,250,80,3],
+  oats:[377,15.0,6.7,66.9,5.3,186,7.0,2.59,0,0,0,0.30,0.13,30,214,177,3.7],
+  bread:[246,9.0,3.5,43.0,6.0,60,2.5,1.5,0,0,0,0.25,0.15,40,250,80,400],
+  mantou:[236,7.5,1.5,48.0,3.5,30,2.0,0.9,0,0,0,0.15,0.07,25,130,40,300],
+  pasta:[351,12.0,1.5,72.0,3.0,20,1.5,1.2,0,0,0,0.10,0.06,20,180,30,6],
+  wonton:[230,9.0,7.0,32.0,1.0,40,1.5,1.0,10,0,0.1,0.10,0.08,15,150,20,700],
+  pancake:[330,7.0,18.0,36.0,1.5,25,1.5,0.9,0,0,0,0.10,0.06,10,120,18,500],
+  flour:[350,11.2,1.5,73.6,2.1,31,3.5,1.0,0,0,0,0.20,0.08,20,190,30,3],
+  breadcrumb:[380,12.0,5.0,70.0,4.0,60,3.0,1.5,10,0,0,0.15,0.10,30,180,40,500],
+  glutinousRice:[348,7.4,1.0,77.9,0.8,8,1.5,1.0,0,0,0,0.05,0.05,3,120,25,3],
+  riceCake:[154,3.3,0.8,34.0,0.8,15,0.8,0.5,0,0,0,0.03,0.04,3,80,10,100],
+  vermicelli:[335,0.5,0.1,83.0,1.1,8,1.0,0.5,0,0,0,0.01,0.02,2,20,3,5],
+  fruit:[52,0.6,0.2,12.5,1.5,18,0.4,0.2,15,30,0,0.04,0.03,20,200,12,2],
+  passionFruit:[97,2.2,0.7,23.4,10.4,12,1.6,0.1,32,30,0,0.13,0.13,14,348,29,28],
+  nuts:[600,18.0,52.0,20.0,8.0,80,3.5,3.0,5,1,0,0.30,0.15,60,600,200,10],
+  chia:[486,16.5,30.7,42.0,34.4,631,7.7,4.6,1,1.6,0,0.62,0.17,49,407,335,16],
+  butter:[717,0.9,81.0,0.1,0,15,0,0,500,0,0,0,0,1,10,2,40]
+};
+(function(){
+  Object.keys(NUTRI).forEach(function(k){
+    if(!Array.isArray(NUTRI[k])) return;
+    var a=NUTRI[k], o={};
+    NUTRI_KEYS.forEach(function(n,i){ o[n]=a[i]||0; });
+    NUTRI[k]=o;
+  });
+})();
+var NUTRI_USE = {
+  egg:50,yogurt:100,milk:200,tofuSoft:150,tofuFirm:120,chickpea:40,
+  beef:100,pork:100,porkMince:80,porkBelly:100,ribs:120,
+  chickenBreast:120,chickenThigh:120,bacon:40,luncheon:50,sausage:40,shrimp:100,
+  spinach:150,waterSpinach:150,choySum:150,yuChoy:150,lettuce:100,chrysanthemum:150,
+  cilantro:10,cabbage:150,babyCabbage:150,broccoli:150,tomato:150,cucumber:100,carrot:60,
+  zucchini:150,greenPepper:80,eggplant:150,okra:120,pumpkin:150,loofah:150,greenBean:120,
+  mushroom:100,enoki:100,shiitakeFresh:80,shiitake:8,woodEar:30,nori:3,
+  potato:120,sweetPotato:150,purpleSweetPotato:150,yam:100,corn:100,onion:80,lotus:150,scallion:15,
+  rice:150,mixedGrain:80,oats:40,bread:60,mantou:80,pasta:80,wonton:150,pancake:100,
+  flour:30,breadcrumb:30,glutinousRice:80,riceCake:100,vermicelli:40,
+  fruit:100,passionFruit:40,nuts:15,chia:8,butter:10
+};
+var NUTRI_USE_AVG = {'叶菜':150,'果菜':150,'菌菇':100,'根茎':110,'肉类':100,
+  '豆制品':150,'水果':100,'其他':60};
+var NUTRI_FALL = {
+  '叶菜':[25,2.2,0.4,3.8,1.8,80,1.8,0.4,200,25,0,0.05,0.10,80,250,25,50],
+  '果菜':[25,1.2,0.2,4.8,1.5,20,0.5,0.2,60,20,0,0.04,0.04,20,180,15,10],
+  '菌菇':[30,2.5,0.4,5.5,2.7,10,1.2,0.6,20,3,0.5,0.10,0.30,25,250,15,10],
+  '根茎':[80,1.8,0.2,18.0,1.2,15,0.6,0.3,30,15,0,0.07,0.04,15,250,18,10],
+  '肉类':[160,19.0,9.0,1.5,0,5,1.6,2.2,10,0,0.3,0.25,0.12,6,300,22,60],
+  '豆制品':[85,8.5,5.5,2.5,0.6,110,1.5,0.7,0,0,0,0.05,0.04,30,110,50,10],
+  '水果':[55,0.7,0.2,13.0,1.5,15,0.4,0.2,20,25,0,0.04,0.03,20,200,12,2],
+  '其他':[120,5.0,4.0,15.0,1.5,40,1.0,0.8,50,10,0,0.10,0.08,25,200,20,100]
+};
+(function(){
+  Object.keys(NUTRI_FALL).forEach(function(k){
+    var a=NUTRI_FALL[k], o={};
+    NUTRI_KEYS.forEach(function(n,i){ o[n]=a[i]||0; });
+    NUTRI_FALL[k]=o;
+  });
+})();
+var NUTRI_PROXY = [
+  ['全麦吐司','bread'],['吐司','bread'],['面包','bread'],['馒头','mantou'],['米饭','rice'],
+  ['酸奶','yogurt'],['牛奶','milk'],['豆腐','tofuFirm'],['虾','shrimp'],['鸡蛋','egg'],
+  ['燕麦','oats'],['粉丝','vermicelli'],['糯米','glutinousRice'],['年糕','riceCake']
+];
+var NUTRI_OIL = {pan:[8,1.2],water:[2,0.8],steamer:[2,0.8],airfryer:[1,0.5],
+  microwave:[1,0.5],pre:[0,0],none:[0,0]};
+var FG_SETS = {
+  grain:['rice','mixedGrain','oats','bread','mantou','pasta','wonton','pancake','flour','glutinousRice','riceCake','vermicelli'],
+  whole:['mixedGrain','oats','bread','mantou'],
+  tuber:['potato','sweetPotato','purpleSweetPotato','yam','corn'],
+  veg:['spinach','waterSpinach','choySum','yuChoy','lettuce','chrysanthemum','cilantro','cabbage','babyCabbage','broccoli','tomato','cucumber','carrot','zucchini','greenPepper','eggplant','okra','pumpkin','loofah','greenBean','mushroom','enoki','shiitake','shiitakeFresh','woodEar','nori','onion','lotus','scallion'],
+  dark:['spinach','waterSpinach','choySum','yuChoy','chrysanthemum','broccoli','carrot','pumpkin','greenPepper','okra','tomato'],
+  aqua:['shrimp'], egg:['egg'], milk:['milk','yogurt'],
+  soy:['tofuSoft','tofuFirm','chickpea'], nut:['nuts','chia'],
+  meat:['beef','pork','porkMince','porkBelly','ribs','chickenBreast','chickenThigh','bacon','luncheon','sausage'],
+  red:['beef','pork','porkMince','porkBelly','ribs','sausage']
+};
+var FG_TGT_DAY = {grain:[200,300],whole:[50,150],tuber:[50,100],veg:[300,500],dark:[150,250],
+  fruit:[200,350],aqua:[40,75],meat:[40,75],egg:[40,50],milk:[300,500],
+  soyNut:[25,35],oil:[25,30],na:[0,2000]};
+var NUTRI_TGT_BASE = {
+  mix:{p:60,fat:65,cho:250,fb:25,ca:800,fe:15,zn:10,va:750,vc:100,vd:10,
+       b1:1.4,b2:1.4,fol:400,k:2000,mg:330,na:2000},
+  m:{p:65,fat:70,cho:280,fb:25,ca:800,fe:12,zn:12.5,va:800,vc:100,vd:10,
+     b1:1.4,b2:1.4,fol:400,k:2000,mg:330,na:2000},
+  f:{p:55,fat:55,cho:225,fb:25,ca:800,fe:18,zn:7.5,va:700,vc:100,vd:10,
+     b1:1.2,b2:1.2,fol:400,k:2000,mg:330,na:2000}
+};
+var NU_AGE = {
+  '60-64':{m:{e:2100,p:65},f:{e:1750,p:55},mix:{e:1925,p:60}},
+  '65-74':{m:{e:1900,p:72,vd:15,va:730},f:{e:1550,p:62,vd:15,va:640},mix:{e:1725,p:67,vd:15,va:685}},
+  '75+':{m:{e:1800,p:72,vd:15,va:710},f:{e:1500,p:62,vd:15,va:600},mix:{e:1650,p:67,vd:15,va:655}}
+};
+var NUTRI_META = [
+  {k:'p',n:'蛋白质',tip:'蛋、奶、豆制品、瘦肉'},
+  {k:'fb',n:'膳食纤维',tip:'全谷杂豆、叶菜、菌菇'},
+  {k:'ca',n:'钙',tip:'奶制品、豆腐、深绿叶菜'},
+  {k:'fe',n:'铁',tip:'红肉、动物血、深绿叶菜'},
+  {k:'zn',n:'锌',tip:'红肉、贝类、坚果'},
+  {k:'va',n:'维生素A',tip:'胡萝卜、南瓜、深绿叶菜、蛋黄'},
+  {k:'vc',n:'维生素C',tip:'彩椒、西兰花、番茄、水果'},
+  {k:'b1',n:'维生素B1',tip:'全谷杂粮、猪肉、豆类'},
+  {k:'b2',n:'维生素B2',tip:'奶、蛋、菌菇、绿叶菜'},
+  {k:'fol',n:'叶酸',tip:'深绿叶菜、豆类'},
+  {k:'k',n:'钾',tip:'蔬菜、水果、薯类'},
+  {k:'mg',n:'镁',tip:'坚果、全谷、深绿叶菜'}
+];
+var __nuCache = {};
+
+function ingKey(name){
+  var s=String(name==null?'':name).trim();
+  if(NUTRI[s]) return s;
+  var ks=Object.keys(ING);
+  for(var i=0;i<ks.length;i++){ if(ING[ks[i]]===s) return ks[i]; }
+  for(var j=0;j<NUTRI_PROXY.length;j++){ if(s.indexOf(NUTRI_PROXY[j][0])>=0) return NUTRI_PROXY[j][1]; }
+  return '';
+}
+function nutriIngData(name){
+  var k=ingKey(name);
+  if(k && NUTRI[k]) return {d:NUTRI[k],est:0,id:k};
+  for(var i=0;i<NUTRI_PROXY.length;i++){
+    if(String(name).indexOf(NUTRI_PROXY[i][0])>=0 && NUTRI[NUTRI_PROXY[i][1]])
+      return {d:NUTRI[NUTRI_PROXY[i][1]],est:1,id:NUTRI_PROXY[i][1]};
+  }
+  return {d:NUTRI_FALL['其他'],est:1,id:''};
+}
+function nutriUse(id, k){
+  if(k && NUTRI_USE[k]!=null) return NUTRI_USE[k];
+  var s=String(id||'');
+  if(NUTRI_USE[s]!=null) return NUTRI_USE[s];
+  return 60;
+}
+function groupOfIng(id){
+  var s=String(id||''), out=[];
+  Object.keys(FG_SETS).forEach(function(g){ if(FG_SETS[g].indexOf(s)>=0) out.push(g); });
+  return out;
+}
+function fgOf(x){
+  if(x && Array.isArray(x.fg) && x.fg.length) return x.fg.slice();
+  var m={};
+  (x && x.needs || []).forEach(function(n){
+    groupOfIng(ingKey(n)||String(n)).forEach(function(g){ m[g]=1; });
+  });
+  if(x && x.fire==='watch') m.heavy=1;
+  if(x && x.taste && x.taste[0]>=2) m.heavy=1;
+  return Object.keys(m);
+}
+function zeroNu(){ var v={}; NUTRI_KEYS.forEach(function(k){ v[k]=0; }); return v; }
+function dishNutri(x){
+  if(!x) return {v:zeroNu(),est:0,grams:0,groups:{}};
+  var ck=(x.key||x.id||'x')+'|'+(x.needs||[]).join(',')+'|'+(x.vessel||'');
+  if(__nuCache[ck]) return __nuCache[ck];
+  var v=zeroNu(), est=0, grams=0, groups={};
+  (x.needs||[]).forEach(function(id){
+    var nd=nutriIngData(id), use=nutriUse(id,nd.id);
+    if(nd.est) est++;
+    grams+=use;
+    if(!(x.nu)) NUTRI_KEYS.forEach(function(k){ v[k]+=(nd.d[k]||0)*use/100; });
+    groupOfIng(nd.id||ingKey(id)||String(id)).forEach(function(g){ groups[g]=(groups[g]||0)+use; });
+  });
+  if(x.nu){
+    NUTRI_KEYS.forEach(function(k){ v[k]=Number(x.nu[k])||0; });
+    grams=Number(x.grams)||grams; est=0;
+  }else{
+    var oil=NUTRI_OIL[x.vessel]||NUTRI_OIL.none;
+    if(oil[0]){ v.fat+=oil[0]; v.e+=oil[0]*9; }
+    if(oil[1]){ v.na+=oil[1]*393; }
+    groups.oil=(groups.oil||0)+(oil[0]||0);
+  }
+  var out={v:v,est:est,grams:grams,groups:(x.groups||groups)};
+  __nuCache[ck]=out;
+  return out;
+}
+function nutriWho(){ return (state.nutri && NUTRI_TGT_BASE[state.nutri.who]) ? state.nutri.who : 'mix'; }
+function nutriAge(){ return (state.nutri && NU_AGE[state.nutri.age]) ? state.nutri.age : '60-64'; }
+function nutriMouths(){ var n=Number(state.nutri && state.nutri.mouths); return (n>=1&&n<=6)?Math.round(n):2; }
+function nutriScope(){ var n=Number(state.nutri && state.nutri.scope); return (n>=0.4&&n<=1)?n:1; }
+function nutriTgt(){
+  var o={}, base=NUTRI_TGT_BASE[nutriWho()], old=NU_AGE[nutriAge()][nutriWho()]||{};
+  NUTRI_KEYS.forEach(function(k){ o[k]=base[k]||0; });
+  Object.keys(old).forEach(function(k){ o[k]=old[k]; });
+  return o;
+}
+function weekTarget(k){ return (nutriTgt()[k]||0)*7*nutriScope(); }
+function fmtNu(k,v){
+  var d=({e:0,p:1,fat:1,cho:1,fb:1,ca:0,fe:1,zn:1,va:0,vc:0,vd:1,b1:2,b2:2,fol:0,k:0,mg:0,na:0})[k]||0;
+  return (Math.round((Number(v)||0)*Math.pow(10,d))/Math.pow(10,d)).toFixed(d);
+}
+function planNu(plan){
+  var sum=zeroNu(), n=0;
+  weekDays().forEach(function(d){
+    ['b','d'].forEach(function(m){
+      ((plan[d]||{})[m]||[]).forEach(function(k){
+        var x=DISHES[k]; if(!x) return;
+        var nu=dishNutri(x); NUTRI_KEYS.forEach(function(key){ sum[key]+=nu.v[key]||0; }); n++;
+      });
+    });
+  });
+  var people=7, per={}, cov={}, t=nutriTgt(), sc=nutriScope();
+  NUTRI_KEYS.forEach(function(k){
+    per[k]=sum[k]/people;
+    cov[k]=(t[k]*sc)?(per[k]/(t[k]*sc)):0;
+  });
+  var ep=sum.p*4, ef=sum.fat*9, ec=sum.cho*4, tot=ep+ef+ec||1;
+  return {sum:sum,per:per,cov:cov,tgt:t,macro:{p:ep/tot*100,f:ef/tot*100,c:ec/tot*100},n:n};
+}
+function weekNu(){ return planNu(state.plan); }
+function dayNuOf(plan,d){
+  var sum=zeroNu();
+  ['b','d'].forEach(function(m){
+    ((plan[d]||{})[m]||[]).forEach(function(k){
+      var x=DISHES[k]; if(!x) return;
+      var nu=dishNutri(x); NUTRI_KEYS.forEach(function(key){ sum[key]+=nu.v[key]||0; });
+    });
+  });
+  var t=nutriTgt(), sc=nutriScope(), per={}, hit=0;
+  NUTRI_KEYS.forEach(function(k){ per[k]=sum[k]; });
+  NUTRI_META.forEach(function(m){ if(per[m.k]>=(t[m.k]*sc)*0.8) hit++; });
+  return {per:per,hit:hit};
+}
+function planFood(plan){
+  var g={}, cnt={};
+  weekDays().forEach(function(d){
+    ['b','d'].forEach(function(m){
+      ((plan[d]||{})[m]||[]).forEach(function(k){
+        var x=DISHES[k]; if(!x) return;
+        var nu=dishNutri(x), tags=fgOf(x);
+        Object.keys(nu.groups||{}).forEach(function(t){ g[t]=(g[t]||0)+(nu.groups[t]||0); });
+        tags.forEach(function(t){ cnt[t]=(cnt[t]||0)+1; });
+      });
+    });
+  });
+  return {g:g,cnt:cnt};
+}
+function weekFood(){ return planFood(state.plan); }
+function bandScore(v,lo,hi){
+  v=Number(v)||0;
+  if(v<lo) return Math.max(0, v/(lo||1)*0.85);
+  if(v<=hi) return 1;
+  return Math.max(0, 1-(v-hi)/(hi||1)*0.6);
+}
+function upperScore(v,hi){
+  v=Number(v)||0;
+  return v<=hi ? 1 : Math.max(0,1-(v-hi)/(hi||1));
+}
+function weekGuideScore(plan){
+  var f=planFood(plan), scale=7*nutriScope(), s=0;
+  s += bandScore(f.g.veg||0,300*scale,500*scale);
+  s += bandScore(f.g.dark||0,150*scale,250*scale);
+  s += Math.min(1,(f.cnt.aqua||0)/2);
+  s += Math.max(0,1-((f.cnt.red||0)-3)*0.3);
+  s += bandScore(f.g.whole||0,50*scale,150*scale);
+  s += bandScore((f.g.soy||0)+(f.g.nut||0),25*scale,35*scale);
+  return Math.max(0,Math.min(6,s));
+}
+function weekNutriScore(plan){
+  var w=planNu(plan), s=0;
+  s += 4*bandScore(w.cov.e,0.85,1.10);
+  NUTRI_META.forEach(function(m){ s += (10/NUTRI_META.length)*bandScore(w.cov[m.k],0.80,1.20); });
+  var mm=(bandScore(w.macro.p,10,20)+bandScore(w.macro.f,20,30)+bandScore(w.macro.c,50,65))/3;
+  s += 3*mm;
+  s += 2*upperScore(w.cov.na,1.0);
+  s += weekGuideScore(plan);
+  return Math.max(0,Math.min(25,s));
+}
+function weekTasteScore(plan){
+  var s=20;
+  weekDays().forEach(function(d){
+    ['b','d'].forEach(function(m){
+      var arr=((plan[d]||{})[m]||[]).map(function(k){ return DISHES[k]; }).filter(Boolean);
+      var rich=0,sour=0,spicy=0,plain=0;
+      arr.forEach(function(x){
+        var t=x.taste||[0,0,0];
+        if(t[0]>=2) rich++; if(t[1]>=2) sour++; if(t[2]>=2) spicy++; if(t[0]<=1&&t[1]<=1&&t[2]<=1) plain++;
+      });
+      if(rich>=2&&!plain) s-=2;
+      if(sour>=2) s-=1.5;
+      if(spicy>=2) s-=1.5;
+      if(arr.length&&!plain) s-=1;
+    });
+  });
+  var heavy=0;
+  weekDays().forEach(function(d){ ['b','d'].forEach(function(m){
+    ((plan[d]||{})[m]||[]).forEach(function(k){ var x=DISHES[k]; if(x&&(x.fire==='watch'||(x.taste&&x.taste[0]>=2))) heavy++; });
+  }); });
+  if(heavy>3) s-=(heavy-3)*0.7;
+  return Math.max(0,Math.min(20,s));
+}
+function freshGap(k){
+  var last=state.eaten&&state.eaten[k];
+  if(!last) return null;
+  return Math.max(0,Math.round((parseYmd(todayYmd())-parseYmd(last))/86400000));
+}
+function weekFreshScore(plan){
+  var vals=[];
+  weekDays().forEach(function(d){ ['b','d'].forEach(function(m){
+    ((plan[d]||{})[m]||[]).forEach(function(k){
+      var g=freshGap(k);
+      vals.push(g==null?0.6:(g>=7?1:g>=3?0.7:g>=1?0.35:0.05));
+    });
+  }); });
+  if(!vals.length) return 12;
+  var t=0; vals.forEach(function(v){ t+=v; });
+  return 20*t/vals.length;
+}
+function weekEaseScore(plan){
+  var s=15, n=0;
+  weekDays().forEach(function(d,di){
+    ['b','d'].forEach(function(m){
+      ((plan[d]||{})[m]||[]).forEach(function(k){
+        var x=DISHES[k]; if(!x) return; n++;
+        if(di<5&&x.wk&&m==='d') s-=0.6;
+        if((x.hand||0)>12) s-=0.6;
+        if((x.hand||0)>20) s-=1;
+        if((x.wall||0)>30) s-=0.6;
+      });
+    });
+  });
+  return Math.max(0,Math.min(15,s));
+}
+function weekVarietyScore(plan){
+  var ings={}, mains={}, cuis={};
+  weekDays().forEach(function(d){ ['b','d'].forEach(function(m){
+    ((plan[d]||{})[m]||[]).forEach(function(k){
+      var x=DISHES[k]; if(!x) return;
+      (x.needs||[]).forEach(function(n){ ings[ingKey(n)||n]=1; });
+      if(x.cat==='protein') mains[x.id||x.key]=1;
+      if(x.cuisine) cuis[x.cuisine]=1;
+    });
+  }); });
+  return Math.max(0,Math.min(20,
+    8*bandScore(Object.keys(ings).length,18,28)+
+    6*bandScore(Object.keys(mains).length,8,14)+
+    6*bandScore(Object.keys(cuis).length,4,8)));
+}
+function weekScore(plan){
+  return weekNutriScore(plan)+weekTasteScore(plan)+weekFreshScore(plan)+weekEaseScore(plan)+weekVarietyScore(plan);
+}
+function nutriAdvice(plan){
+  var w=planNu(plan), f=planFood(plan), out=[], sc=weekScore(plan);
+  if(w.cov.e<0.85) out.push('能量偏低，可把一道清淡菜换成更顶饱的薯类或杂粮。');
+  else if(w.cov.e>1.10) out.push('能量偏高，主食别再加量，优先换清淡菜。');
+  if(w.cov.p<0.95) out.push('蛋白不够，早餐和晚饭各留一道蛋/奶/豆/鱼肉。');
+  if(w.cov.fb<0.9) out.push('纤维偏少，把一道精米面换成燕麦、杂粮或深色菜。');
+  if(w.cov.ca<0.85) out.push('钙不够，奶类不在菜谱里，建议每天另加一杯奶或酸奶。');
+  if((f.cnt.aqua||0)<2) out.push('本周鱼虾不到 2 次，可把一道红肉换成水产。');
+  if((f.cnt.red||0)>3) out.push('红肉偏多，换成禽肉、鱼或豆制品更稳。');
+  if((f.g.dark||0)<(weekTarget('fb')*0.3)) out.push('深色蔬菜偏少，优先选菠菜、菜心、西兰花。');
+  if(!out.length) out.push('本周结构挺齐，照这个节奏做就行。');
+  return out.slice(0,3);
+}
+function nutriLabel(){
+  var who={mix:'均值',m:'男',f:'女'}[nutriWho()];
+  var age={ '60-64':'60–64 岁','65-74':'65–74 岁','75+':'75 岁以上' }[nutriAge()];
+  return nutriMouths()+' 人 · '+age+' · '+who;
+}
+function nutriStripHtml(){
+  if(!DATA.ready) return '';
+  var w=weekNu(), f=weekFood(), sc=Math.round(weekScore(state.plan));
+  var bits=['<i>均衡 '+sc+'</i>',
+    '<i class="'+(w.cov.p>=0.95?'':'warn')+'">蛋白 '+Math.round(w.cov.p*100)+'%</i>',
+    '<i class="'+((f.cnt.aqua||0)>=2?'':'warn')+'">鱼 '+(f.cnt.aqua||0)+' 次</i>',
+    '<i class="'+((f.cnt.red||0)<=3?'':'miss')+'">红肉 '+(f.cnt.red||0)+' 次</i>',
+    '<i class="'+(w.cov.fb>=0.9?'':'warn')+'">纤维 '+Math.round(w.cov.fb*100)+'%</i>'];
+  return '<div class="nutri-card"><div class="nh"><b>本周营养 · '+nutriLabel()+'</b>' +
+    '<span>早/晚两顿 · 全天口径</span></div>' +
+    '<div class="nu-strip">'+bits.join('')+'</div>' +
+    '<div class="nbtns"><button data-act="nutri">看营养周报</button>' +
+    '<button data-act="optimize">按综合分优化</button></div></div>';
+}
+function nuBarRow(m, per, tgt, cov){
+  var pct=Math.round(cov*100), w=Math.max(2,Math.min(100,pct));
+  var cls=pct<80?'low':(pct>120?'high':'');
+  return '<div class="nu-row"><span class="lab">'+m.n+'</span>' +
+    '<span class="track"><i class="'+cls+'" style="width:'+w+'%"></i></span>' +
+    '<span class="val">'+fmtNu(m.k,per)+' / '+fmtNu(m.k,tgt)+' '+NUTRI_UNIT[m.k]+'</span></div>';
+}
+function nutriHtml(){
+  var w=weekNu(), f=weekFood(), score=weekScore(state.plan), adv=nutriAdvice(state.plan);
+  var sc=nutriScope(), scale=7*sc, days=weekDays();
+  var h='<div class="nutri-card" style="margin-top:0">';
+  h += '<div class="nh"><b>本周营养 · '+nutriLabel()+'</b><span>综合 '+Math.round(score)+' / 100</span></div>';
+  h += '<div class="nu-set">' +
+    '<button data-act="nuWho" class="'+(nutriWho()==='mix'?'on':'')+'">'+({mix:'均值',m:'男',f:'女'}[nutriWho()])+'</button>' +
+    '<button data-act="nuAge">'+({ '60-64':'60–64 岁','65-74':'65–74 岁','75+':'75 岁以上' }[nutriAge()])+'</button>' +
+    '<button data-act="nuMouths">'+nutriMouths()+' 人</button>' +
+    '<button data-act="nuScope">'+(sc>=1?'两顿=全天':'覆盖 '+Math.round(sc*100)+'%')+'</button></div>';
+  h += '<div class="nu-sec">三大营养素供能比 · 目标 10–20 / 20–30 / 50–65</div>';
+  h += '<div class="nu-macro"><i class="p" style="width:'+Math.min(100,w.macro.p)+'%"></i>' +
+       '<i class="f" style="width:'+Math.min(100,w.macro.f)+'%"></i>' +
+       '<i class="c" style="width:'+Math.max(0,100-w.macro.p-w.macro.f)+'%"></i></div>';
+  h += '<div class="nu-lg"><span>蛋白 '+Math.round(w.macro.p)+'%</span>' +
+       '<span>脂肪 '+Math.round(w.macro.f)+'%</span><span>碳水 '+Math.round(w.macro.c)+'%</span></div>';
+  h += '<div class="nu-sec">营养素 · 每人每天均值 / 目标</div>';
+  NUTRI_META.forEach(function(m){ h += nuBarRow(m,w.per[m.k],w.tgt[m.k]*sc,w.cov[m.k]); });
+  h += '<div class="nu-sec">膳食宝塔周清单 · 每人每周</div>';
+  function fgRow(label,got,lo,hi,unit){
+    var cls=got<lo?'miss':(got>hi?'warn':'');
+    var text=Math.round(got)+' '+unit+' / 建议 '+Math.round(lo)+'–'+Math.round(hi)+' '+unit;
+    return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 0;border-bottom:1px solid #EDEDE7">' +
+      '<span>'+label+'</span><span class="'+cls+'">'+text+'</span></div>';
+  }
+  h += fgRow('谷类',f.g.grain||0,200*scale,300*scale,'g');
+  h += fgRow('全谷杂豆',f.g.whole||0,50*scale,150*scale,'g');
+  h += fgRow('蔬菜',f.g.veg||0,300*scale,500*scale,'g');
+  h += fgRow('深色菜',f.g.dark||0,150*scale,250*scale,'g');
+  h += fgRow('鱼虾',f.cnt.aqua||0,2,99,'次');
+  h += fgRow('红肉',f.cnt.red||0,0,3,'次');
+  h += fgRow('蛋类',f.cnt.egg||0,Math.round(8*sc),Math.round(14*sc),'个');
+  h += fgRow('奶类',f.g.milk||0,300*scale,500*scale,'g');
+  h += fgRow('大豆坚果',(f.g.soy||0)+(f.g.nut||0),25*scale,35*scale,'g');
+  h += fgRow('烹调油',f.g.oil||0,25*scale,30*scale,'g');
+  h += '<div class="nu-sec">7 天结构 · 越高越齐</div><div class="nu-days">';
+  days.forEach(function(d){
+    var dn=dayNuOf(state.plan,d), hits=dn.hit;
+    h += '<div class="nu-day"><i class="'+(hits>=9?'ok':hits>=5?'mid':'low')+'"></i>'+mdText(d)+'<br>'+hits+'/12</div>';
+  });
+  h += '</div>';
+  h += '<div class="nu-advice'+(adv.length===1&&/挺齐/.test(adv[0])?' ok':'')+'">' +
+    adv.map(function(x){ return '<div>'+esc(x)+'</div>'; }).join('')+'</div>';
+  h += '<div class="nu-note">依据《中国居民膳食指南（2022）》和 DRIs（2023），按 60 岁以上口径：热量取软区间，蛋白与微量营养素设下限。' +
+       '食材按一人份家常量估、油盐按锅型补，误差约 ±20%；慢性肾病、糖尿病等请遵医嘱。</div>';
+  h += '<div class="btnrow" style="margin-top:12px"><button class="btn primary" data-act="optimize">按综合分优化</button>' +
+       '<button class="btn ghost" data-act="closeSheet">关掉</button></div></div>';
+  return h;
+}
+function showNutri(){ openSheet('本周营养', nutriHtml()); }
 
 /* ---------- 小工具 ---------- */
 function pad(n){ return String(n).padStart(2, '0'); }
@@ -768,7 +1299,11 @@ function defaults(){
     weekHave: {},      /* 采购勾选，只记本周 */
     lib: [],           /* 自己收进菜谱的菜 */
     fold: {},          /* 收起来的天，按日期记 */
-    open: {}
+    open: {},
+    /* 营养口径：2 人、60–64 岁、一男一女均值、一天就早/晚两顿 */
+    nutri: {who:'mix', age:'60-64', mouths:2, scope:1, weight:0},
+    eaten: {},         /* 菜 key → 最近一次标记做了的日期 */
+    locks: {}          /* '日期.顿.分类' → 指定的菜 key */
   };
 }
 function load(){
@@ -779,6 +1314,7 @@ function load(){
     var s = JSON.parse(raw);
     if(!s || s.v !== 3) return d;
     Object.keys(d).forEach(function(k){ if(s[k] == null) s[k] = d[k]; });
+    Object.keys(d.nutri).forEach(function(k){ if(s.nutri[k] == null) s.nutri[k] = d.nutri[k]; });
     return s;
   }catch(e){ return d; }
 }
@@ -851,9 +1387,10 @@ function dishBase(x){
   return {
     key: 'b:' + x.id, src: 'base', id: x.id, n: x.n,
     cat: x.cat || '', cuisine: x.cuisine || '',
-    hand: x.hand || 0, wall: x.wall || 0,
+    hand: x.hand || 0, wall: x.wall || 0, wk: x.wk || 0,
     vessel: x.vessel || '', fire: x.fire || '', lv: x.lv || '',
-    fit: x.fit || autoFit(x),
+    taste: x.taste || [0,0,0], fit: x.fit || autoFit(x),
+    nu: x.nu || null, fg: x.fg || null, grams: x.grams || 0,
     needs: needs, prep: prep,
     steps: x.m ? String(x.m)
       .replace(/\n\s*(?=\d+\s*[.、．)）])/g, '。')   /* 「换行 + 序号」先变成句号，下面才能切开 */
@@ -871,9 +1408,10 @@ function dishRec(x){
   return {
     key: 'r:' + x.id, src: 'rec', id: x.id, n: x.n,
     cat: x.cat || '', cuisine: x.cuisine || '',
-    hand: x.hand || 0, wall: x.wall || x.cook || 0,
+    hand: x.hand || 0, wall: x.wall || x.cook || 0, wk: x.wk || 0,
     vessel: x.vessel || '', fire: x.fire || '', lv: x.lv || '',
-    fit: x.fit || autoFit(x),
+    taste: x.taste || [0,0,0], fit: x.fit || autoFit(x),
+    nu: x.nu || null, fg: x.fg || null, grams: x.grams || 0,
     needs: (x.needs || []).map(String),
     prep: (x.prep || []).map(String),
     steps: (x.steps || []).map(String),
@@ -1019,6 +1557,59 @@ function genMeal(kind, used){
   used[c.key] = 1;
   return [p.key, f.key, c.key];
 }
+function clonePlan(p){
+  var o={};
+  Object.keys(p||{}).forEach(function(d){
+    o[d]={b:(p[d].b||[]).slice(), d:(p[d].d||[]).slice()};
+  });
+  return o;
+}
+function lockKey(d,m,cat){ return d+'.'+m+'.'+cat; }
+function isLocked(d,m,cat){ return !!(state.locks && state.locks[lockKey(d,m,cat)]); }
+function setLock(d,m,cat,k){
+  if(!state.locks) state.locks={};
+  if(k) state.locks[lockKey(d,m,cat)]=k;
+  else delete state.locks[lockKey(d,m,cat)];
+  save();
+}
+function applyLocks(plan){
+  Object.keys(state.locks||{}).forEach(function(lk){
+    var a=lk.split('.'); if(a.length!==3) return;
+    var d=a[0], m=a[1], cat=a[2], k=state.locks[lk];
+    if(!DISHES[k] || !plan[d] || !plan[d][m]) return;
+    var arr=plan[d][m], i=-1;
+    arr.forEach(function(kk,n){ if(DISHES[kk]&&DISHES[kk].cat===cat) i=n; });
+    if(i>=0) arr[i]=k; else arr.push(k);
+  });
+  return plan;
+}
+/* 综合分优化：只在没锁的格子里试换，保留分最高的那一周 */
+function improveWeek(plan, rounds){
+  var best=clonePlan(plan), bestScore=weekScore(best), days=weekDays();
+  var cats=['protein','fiber','carb'];
+  for(var r=0;r<(rounds||160);r++){
+    var d=days[Math.floor(Math.random()*days.length)];
+    var m=Math.random()<0.5?'b':'d';
+    var cat=cats[Math.floor(Math.random()*cats.length)];
+    if(isLocked(d,m,cat)) continue;
+    var arr=(best[d]||{})[m]||[], cur='', idx=-1;
+    arr.forEach(function(k,n){ if(DISHES[k]&&DISHES[k].cat===cat){ cur=k; idx=n; } });
+    if(!cur||idx<0) continue;
+    var used={};
+    days.forEach(function(dd){ ['b','d'].forEach(function(mm){
+      ((best[dd]||{})[mm]||[]).forEach(function(k){ used[k]=1; });
+    }); });
+    var list=(BYCAT[cat]||[]).filter(function(x){ return x.key!==cur && !used[x.key] && fitScore(x,m)>=2; });
+    if(!list.length) list=(BYCAT[cat]||[]).filter(function(x){ return x.key!==cur && !used[x.key]; });
+    if(!list.length) continue;
+    var pick=list[Math.floor(Math.random()*list.length)];
+    best[d][m][idx]=pick.key;
+    var sc=weekScore(best);
+    if(sc>bestScore+0.001) bestScore=sc;
+    else best[d][m][idx]=cur;
+  }
+  return {plan:applyLocks(best),score:bestScore};
+}
 function genWeek(anchor){
   var used = {}, out = {}, a = parseYmd(anchor);
   if(!BYCAT.protein.length || !BYCAT.fiber.length || !BYCAT.carb.length) return {};
@@ -1026,7 +1617,13 @@ function genWeek(anchor){
     var d = ymd(addDays(a, i));
     out[d] = { b: genMeal('b', used), d: genMeal('d', used) };
   }
-  return out;
+  return improveWeek(out, 160).plan;
+}
+function optimizeWeek(){
+  if(!DATA.ready || !planHealthy()){ toast('先把一周排好'); return; }
+  var r=improveWeek(state.plan, 240);
+  state.plan=r.plan; save(); render();
+  toast('按综合分优化好了 · ' + Math.round(r.score));
 }
 function planHealthy(){
   var days = weekDays();
@@ -1180,6 +1777,10 @@ function showDish(key){
   h += '<div class="fitline">' + fitName(x) +
     '：早饭' + fitDots(fitScore(x, 'b')) +
     '晚饭' + fitDots(fitScore(x, 'd'), 'd') + '</div>';
+  var dn=dishNutri(x);
+  h += '<div class="nu-dishnu">营养（整盘估算）约 <b>' + Math.round(dn.v.e) + ' kcal</b> · 蛋白 ' +
+    fmtNu('p',dn.v.p) + ' g · 纤维 ' + fmtNu('fb',dn.v.fb) + ' g · 钠 ' + Math.round(dn.v.na) + ' mg' +
+    (dn.est ? ' · 有食材按同类估算' : '') + '</div>';
   /* 出处：基础菜谱用 link（下厨房/B站原链接），灵感菜用 ref。放最上面，不用滑到底 */
   var srcUrl = x.link || (x.ref && x.ref.url) || '';
   var srcBy  = x.by   || (x.ref && x.ref.author) || '';
@@ -1455,7 +2056,8 @@ function planAppend(d, m, key){
 function planPut(d, m, key){
   var x = DISHES[key];
   if(!x) return;
-  if(x.cat) planReplace(d, m, x.cat, key); else planAppend(d, m, key);
+  if(x.cat){ planReplace(d, m, x.cat, key); setLock(d,m,x.cat,key); }
+  else planAppend(d, m, key);
 }
 
 /* ---------- 换一道：随机 / 指定，两个平级的入口 ---------- */
@@ -1471,18 +2073,27 @@ function swapCands(d, m, cat){
   });
   return { cur: cur, list: list, used: used };
 }
-/* 随机换：优先这顿适配的、且本周没出现过的，再在其中随机 */
+/* 随机换：按综合分加权抽，不预告换什么；指定过的格子不会被动 */
 function swapRandom(d, m, cat){
+  if(isLocked(d,m,cat)){ toast('这道指定了，先取消指定再换'); return; }
   var c = swapCands(d, m, cat);
   if(!c.list.length){ toast('这一类没别的菜了'); return; }
   var pool = c.list.filter(function(x){ return !c.used[x.key] && fitScore(x, m) >= 2; });
   if(!pool.length) pool = c.list.filter(function(x){ return !c.used[x.key]; });
   if(!pool.length) pool = c.list.filter(function(x){ return fitScore(x, m) >= 2; });
   if(!pool.length) pool = c.list;
-  var pick = pool[Math.floor(Math.random() * pool.length)];
-  planReplace(d, m, cat, pick.key);
+  var sample = pool.slice(0, 16), best = sample[0], bestS = -1;
+  sample.forEach(function(x){
+    var cp=clonePlan(state.plan), arr=cp[d][m], i=-1;
+    arr.forEach(function(k,n){ if(DISHES[k]&&DISHES[k].cat===cat) i=n; });
+    if(i<0) return;
+    arr[i]=x.key;
+    var s=weekScore(cp)+Math.random()*2;
+    if(s>bestS){ bestS=s; best=x; }
+  });
+  planReplace(d, m, cat, best.key);
   closeSheet(); render();
-  toast('随机换成「' + pick.n + '」');
+  toast('随机换成「' + best.n + '」');
 }
 
 /* ---------- 换一道：同分类候选，按「这顿合适 + 本周没用过」排序 ---------- */
@@ -1570,6 +2181,7 @@ function viewWeek(){
     '<div class="stat p"><b>' + st.p + '</b><span>蛋白</span></div>' +
     '<div class="stat f"><b>' + st.f + '</b><span>纤维</span></div>' +
     '<div class="stat c"><b>' + st.c + '</b><span>碳水</span></div></div>';
+  h += nutriStripHtml();
   h += '<div class="sechead"><h2>这周菜单</h2><span class="meta">点菜名看做法 · 右边换菜</span></div>';
 
   days.forEach(function(d){
@@ -2007,8 +2619,9 @@ document.addEventListener('click', function(e){
     var dk = el.getAttribute('data-d'), mm = el.getAttribute('data-m'),
         kk = el.getAttribute('data-k'), cc = el.getAttribute('data-cat');
     planReplace(dk, mm, cc, kk);
+    setLock(dk, mm, cc, kk);
     closeSheet(); render();
-    toast('换成「' + (DISHES[kk] ? DISHES[kk].n : '') + '」');
+    toast('指定成「' + (DISHES[kk] ? DISHES[kk].n : '') + '」');
     return;
   }
   if(act === 'addDish'){ sheetAdd(el.getAttribute('data-d'), el.getAttribute('data-m')); return; }
@@ -2031,7 +2644,12 @@ document.addEventListener('click', function(e){
   if(act === 'saveLib'){ saveLib(el.getAttribute('data-k')); return; }
   if(act === 'toggleDone'){
     var d1 = el.getAttribute('data-d'), m1 = el.getAttribute('data-m'), k1 = d1 + '.' + m1;
-    if(state.done[k1]) delete state.done[k1]; else state.done[k1] = 1;
+    if(state.done[k1]) delete state.done[k1];
+    else{
+      state.done[k1] = 1;
+      if(!state.eaten) state.eaten={};
+      ((state.plan[d1]||{})[m1]||[]).forEach(function(k){ state.eaten[k]=d1; });
+    }
     save(); render(); return;
   }
   if(act === 'fcat'){ filt.cat = el.getAttribute('data-v'); render(); return; }
@@ -2049,6 +2667,24 @@ document.addEventListener('click', function(e){
     save(); render(); return;
   }
   if(act === 'goWeek'){ go('week'); return; }
+  if(act === 'nutri'){ showNutri(); return; }
+  if(act === 'optimize'){ optimizeWeek(); if(el.closest('#sheet')) showNutri(); return; }
+  if(act === 'nuWho'){
+    state.nutri.who=state.nutri.who==='mix'?'m':state.nutri.who==='m'?'f':'mix';
+    save(); showNutri(); return;
+  }
+  if(act === 'nuAge'){
+    state.nutri.age=state.nutri.age==='60-64'?'65-74':state.nutri.age==='65-74'?'75+':'60-64';
+    save(); showNutri(); return;
+  }
+  if(act === 'nuMouths'){
+    state.nutri.mouths=state.nutri.mouths>=6?1:state.nutri.mouths+1;
+    save(); showNutri(); return;
+  }
+  if(act === 'nuScope'){
+    state.nutri.scope=state.nutri.scope>=1?0.7:1;
+    save(); showNutri(); return;
+  }
   if(act === 'shopping'){ showShopping(); return; }
   if(act === 'toggleHave'){
     var nm = el.getAttribute('data-n');
