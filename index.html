@@ -632,7 +632,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-14 16:30';
+var BUILD = '2026-12-14 16:52';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -655,7 +655,8 @@ var ING = {
   pancake:'手抓饼',
   cabbage:'包菜', yuChoy:'油菜', eggplant:'茄子', enoki:'金针菇', nori:'海苔', shiitakeFresh:'香菇',
   porkBelly:'五花肉', bacon:'培根', pasta:'意面',
-  rice:'米饭', luncheon:'午餐肉'
+  rice:'米饭', luncheon:'午餐肉',
+  ribs:'排骨', shrimp:'大虾'
 };
 
 /* ---------- 小工具 ---------- */
@@ -1028,7 +1029,7 @@ function groupOf(name){
   return '调味其他';
 }
 var PANTRY_WORDS = ['盐','油','生抽','老抽','酱油','醋','糖','料酒','胡椒','淀粉','蜂蜜','蒜','姜',
-                    '孜然','辣椒粉','芝麻','香油','蚝油','味淋','芥末','蛋黄酱'];
+                    '孜然','辣椒粉','芝麻','香油','蚝油','味淋','芥末','蛋黄酱','番茄酱','泡椒'];
 function isPantry(name){
   for(var i = 0; i < PANTRY_WORDS.length; i++){ if(String(name).indexOf(PANTRY_WORDS[i]) >= 0) return true; }
   return false;
