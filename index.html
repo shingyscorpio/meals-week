@@ -299,6 +299,29 @@
   .rc .put{flex:none;font-size:11.5px;border:1px solid var(--line);background:#F3F1EC;color:var(--pri);
     border-radius:9px;padding:5px 10px;font-family:inherit;cursor:pointer}
   .rc .put:active{background:#E8E4DC}
+  .rc .mt .by{color:var(--ink3)}
+
+  /* 搜索条：吸顶，滚到哪都能改词 */
+  .sbar{position:sticky;top:0;z-index:6;background:var(--bg);padding:2px 0 6px}
+  .sbox{position:relative}
+  .sbox .search{width:100%;margin-bottom:0;padding-right:40px;-webkit-appearance:none;appearance:none}
+  .search::-webkit-search-cancel-button,.search::-webkit-search-decoration{-webkit-appearance:none;display:none}
+  .sbox .clr{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:26px;height:26px;
+    border:0;background:#EFECE6;color:var(--ink2);border-radius:50%;font-size:16px;line-height:26px;
+    padding:0;font-family:inherit;cursor:pointer;display:none}
+  .sbox .clr.on{display:block}
+  .sbox .clr:active{background:#E2DED6}
+  .sbar .filters{margin:9px 0 4px;gap:5px}
+  .sbar .filters .chip{white-space:nowrap;flex:none}
+  .sbar .filters .chip.sep{margin-left:2px}
+  .sbar .filters .chip[data-act="fLink"],.sbar .filters .chip[data-act="fMine"]{
+    border-style:dashed;color:var(--ink3);padding:6px 9px;font-size:11.5px}
+  .sbar .filters .chip[data-act="fLink"].on,.sbar .filters .chip[data-act="fMine"].on{
+    border-style:solid;color:#fff}
+  mark{background:rgba(196,104,63,.16);color:inherit;border-radius:3px;padding:0 1px}
+  .nores{text-align:center;padding:30px 6px 34px;font-size:12.5px;color:var(--ink3);line-height:1.7}
+  .nores b{display:block;font-size:14px;font-weight:600;color:var(--ink2);margin-bottom:6px}
+  .nores .btn{margin:14px 4px 0;display:inline-block}
 
   /* 灵感卡 */
   .insp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px;
@@ -632,7 +655,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-14 17:47';
+var BUILD = '2026-12-14 18:02';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -1068,7 +1091,7 @@ function viewFromHash(){
   return TABS.indexOf(h) >= 0 ? h : 'today';
 }
 function setHash(v){ if(location.hash.replace('#','') !== v){ history.replaceState(null, '', '#' + v); } }
-var filt = {cat: '', q: ''};
+var filt = {cat: '', q: '', link: 0, mine: 0};
 
 function openSheet(title, html){
   document.getElementById('sheetT').textContent = title;
@@ -1594,41 +1617,80 @@ function viewToday(){
 }
 
 /* ---------- 菜谱 ---------- */
-function viewRecipes(){
-  var all = Object.keys(DISHES).map(function(k){ return DISHES[k]; })
+function recAll(){
+  return Object.keys(DISHES).map(function(k){ return DISHES[k]; })
     .filter(function(x){ return x.src === 'base' || x.src === 'lib'; });
-  var list = all;
+}
+function recTerms(){
+  return String(filt.q || '').toLowerCase().split(/[\s，,、+]+/).filter(Boolean);
+}
+function recHay(x){
+  var s = [x.n || '', x.by || '', x.cuisine || '', x.title || '', (x.needs || []).join(' '), x.m || ''];
+  if(x.link) s.push(String(x.link).replace(/^https?:\/\/|\/$/g, ''));
+  return s.join(' ').toLowerCase();
+}
+function recFiltered(){
+  var list = recAll(), ts = recTerms();
   if(filt.cat) list = list.filter(function(x){ return x.cat === filt.cat; });
-  if(filt.q){
-    var q = filt.q.toLowerCase();
+  if(filt.link) list = list.filter(function(x){ return !!x.link; });
+  if(filt.mine) list = list.filter(function(x){ return x.src === 'lib'; });
+  if(ts.length){
     list = list.filter(function(x){
-      return (x.n + ' ' + (x.needs || []).join(' ') + ' ' + x.cuisine).toLowerCase().indexOf(q) >= 0;
+      var hay = recHay(x);
+      for(var i = 0; i < ts.length; i++){ if(hay.indexOf(ts[i]) < 0) return false; }
+      return true;
     });
   }
   list.sort(function(a, b){
+    /* 带搜索词时：菜名整体命中的排前面 */
+    if(ts.length){
+      var an = ts.every(function(t){ return String(a.n).toLowerCase().indexOf(t) >= 0; }) ? 0 : 1;
+      var bn = ts.every(function(t){ return String(b.n).toLowerCase().indexOf(t) >= 0; }) ? 0 : 1;
+      if(an !== bn) return an - bn;
+    }
     if(a.src !== b.src) return a.src === 'lib' ? -1 : 1;
     return (a.wall || 0) - (b.wall || 0);
   });
-
-  var h = '<div class="recbar"><button class="addbtn" data-act="newDish">＋ 加一道菜</button></div>';
-  h += '<input class="search" id="q" placeholder="搜菜名、食材" value="' + esc(filt.q) + '" />';
-  h += '<div class="filters">' + ['','protein','fiber','carb'].map(function(c){
-    return '<button class="chip' + (filt.cat === c ? ' on' : '') + '" data-act="fcat" data-v="' + c + '">' +
-      (c ? CATN[c] : '全部') + '</button>';
-  }).join('') + '</div>';
-  h += '<div class="sechead"><h2>' + list.length + ' 道</h2><span class="meta">' +
-       (DATA.demoSeed ? '示例' : '点「排进」放到某天') + '</span></div>';
-  if(!list.length) h += '<div class="loading">没搜到</div>';
+  return list;
+}
+/* 高亮命中的词（只染一处，够用又不乱） */
+function hlOne(text, term){
+  var s = String(text || '');
+  term = String(term || '');
+  if(!term) return esc(s);
+  var i = s.toLowerCase().indexOf(term.toLowerCase());
+  if(i < 0) return esc(s);
+  return esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + term.length)) + '</mark>' + esc(s.slice(i + term.length));
+}
+function recListHtml(){
+  var ts = recTerms(), list = recFiltered(), h = '';
+  var hint = ts.length ? '按「' + esc(filt.q) + '」找的'
+           : (DATA.demoSeed ? '示例' : '点「排进」放到某天');
+  h += '<div class="sechead"><h2>' + list.length + ' 道</h2><span class="meta">' + hint + '</span></div>';
+  if(!list.length){
+    var hasCond = filt.q || filt.cat || filt.link || filt.mine;
+    h += '<div class="nores"><b>没找到匹配的菜</b>' +
+      (filt.q ? '「' + esc(filt.q) + '」在菜名、食材、作者里都没有<br>换个词，或者少加一个条件' : '这批菜里没有符合筛选条件的') +
+      (hasCond ? '<br><button class="btn ghost" data-act="recClear">清空条件</button>' : '') +
+      '<button class="btn primary" data-act="newDish">＋ 自己加一道</button>' +
+      '</div>';
+    return h;
+  }
   list.forEach(function(x){
+    var hit = null;
+    for(var i = 0; i < ts.length; i++){
+      if(String(x.n).toLowerCase().indexOf(ts[i]) >= 0){ hit = ts[i]; break; }
+    }
     h += '<div class="rc">' +
       '<div class="r1"><div style="flex:1;min-width:0" data-act="showDish" data-k="' + x.key + '">' +
-        '<div class="nm">' + esc(x.n) + (x.src === 'lib' ? ' <span class="rclib">' +
-          (x._over ? '改过' : '我加的') + '</span>' : '') +
+        '<div class="nm">' + (hit ? hlOne(x.n, hit) : esc(x.n)) +
+          (x.src === 'lib' ? ' <span class="rclib">' + (x._over ? '改过' : '我加的') + '</span>' : '') +
           (x.link ? ' <span class="lnkmark">↗</span>' : '') + '</div>' +
         '<div class="mt">' +
           (x.cat ? '<span class="' + CATWORD[x.cat] + '">' + CATN[x.cat] + '</span>' : '') +
           (x.wall ? '<span>' + x.wall + ' 分钟</span>' : '') +
           (x.cuisine ? '<span>' + esc(x.cuisine) + '</span>' : '') +
+          (x.by ? '<span class="by">' + esc(x.by) + '</span>' : '') +
         '</div>' +
         (x.needs && x.needs.length ? '<div class="needs">' + esc(x.needs.join('、')) + '</div>' : '') +
       '</div>' +
@@ -1636,6 +1698,32 @@ function viewRecipes(){
       '</div>';
   });
   return h;
+}
+function viewRecipes(){
+  var h = '<div class="recbar"><button class="addbtn" data-act="newDish">＋ 加一道菜</button></div>';
+  h += '<div class="sbar">' +
+    '<div class="sbox">' +
+      '<input class="search" id="q" type="search" autocomplete="off" placeholder="搜菜名、食材、作者" value="' + esc(filt.q) + '" />' +
+      '<button class="clr' + (filt.q ? ' on' : '') + '" data-act="recClear" aria-label="清空">×</button>' +
+    '</div>' +
+    '<div class="filters">' +
+      ['','protein','fiber','carb'].map(function(c){
+        return '<button class="chip' + (filt.cat === c ? ' on' : '') + '" data-act="fcat" data-v="' + c + '">' +
+          (c ? CATN[c] : '全部') + '</button>';
+      }).join('') +
+      '<button class="chip sep' + (filt.link ? ' on' : '') + '" data-act="fLink">有链接</button>' +
+      '<button class="chip' + (filt.mine ? ' on' : '') + '" data-act="fMine">我加的</button>' +
+    '</div>' +
+    '</div>';
+  h += '<div id="reclist">' + recListHtml() + '</div>';
+  return h;
+}
+/* 只重画列表，输入框不重建 → 中文输入法不被打断 */
+function refreshRecList(){
+  var box = document.getElementById('reclist');
+  if(box) box.innerHTML = recListHtml();
+  var c = document.querySelector('.sbox .clr');
+  if(c) c.className = 'clr' + (filt.q ? ' on' : '');
 }
 
 /* ---------- 每日灵感 ---------- */
@@ -1850,6 +1938,9 @@ document.addEventListener('click', function(e){
     save(); render(); return;
   }
   if(act === 'fcat'){ filt.cat = el.getAttribute('data-v'); render(); return; }
+  if(act === 'fLink'){ filt.link = filt.link ? 0 : 1; render(); return; }
+  if(act === 'fMine'){ filt.mine = filt.mine ? 0 : 1; render(); return; }
+  if(act === 'recClear'){ filt.q = ''; filt.cat = ''; filt.link = 0; filt.mine = 0; render(); return; }
   if(act === 'inspOpen'){
     var ki = el.getAttribute('data-k');
     state.open[ki] = !state.open[ki];
@@ -1893,13 +1984,22 @@ window.addEventListener('hashchange', function(){
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState === 'visible' && syncAnchor()) render();
 });
+/* 搜索：输入时只重画列表；中文输入法拼写中（isComposing）先不动，敲定后再筛 */
 document.addEventListener('input', function(e){
-  if(e.target && e.target.id === 'q'){
-    filt.q = e.target.value;
-    var pos = e.target.selectionStart;
-    render();
-    var q = document.getElementById('q');
-    if(q){ q.focus(); try{ q.setSelectionRange(pos, pos); }catch(err){} }
+  if(!e.target || e.target.id !== 'q') return;
+  filt.q = e.target.value;
+  if(e.isComposing) return;
+  refreshRecList();
+});
+document.addEventListener('compositionend', function(e){
+  if(!e.target || e.target.id !== 'q') return;
+  filt.q = e.target.value;
+  refreshRecList();
+});
+/* 搜索框里按 Esc 清空 */
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape' && e.target && e.target.id === 'q'){
+    filt.q = ''; e.target.value = ''; refreshRecList();
   }
 });
 
