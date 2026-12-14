@@ -632,7 +632,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-14 15:02';
+var BUILD = '2026-12-14 16:30';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -744,6 +744,16 @@ var state = load();
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(state)); }
   catch(e){ toast('存不下了，清一清浏览器数据'); }
+}
+/* 每次打开都对齐到「今天所在的那一周」：上次翻到别的周，这次也不带你回去 */
+function syncAnchor(){
+  var cur = ymd(mondayOf(new Date()));
+  if(state.anchor === cur) return false;
+  state.anchor = cur;
+  state.fold = {};      /* 收起状态是上一周的，别带过来 */
+  state.weekHave = {};  /* 采购勾选只对本周有效 */
+  save();
+  return true;
 }
 
 /* ---------- 菜谱数据 ---------- */
@@ -1875,6 +1885,10 @@ window.addEventListener('hashchange', function(){
   var v = viewFromHash();
   if(v !== view){ view = v; render(); window.scrollTo(0, 0); }
 });
+/* 应用一直开着跨过周一，回到前台时也切到新的一周 */
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'visible' && syncAnchor()) render();
+});
 document.addEventListener('input', function(e){
   if(e.target && e.target.id === 'q'){
     filt.q = e.target.value;
@@ -1886,6 +1900,7 @@ document.addEventListener('input', function(e){
 });
 
 /* ---------- 启动 ---------- */
+syncAnchor();
 view = viewFromHash();
 render();
 loadData().then(function(){ render(); }).catch(function(){
