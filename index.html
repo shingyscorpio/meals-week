@@ -708,7 +708,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-14 21:41';
+var BUILD = '2026-12-15 09:00';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -736,7 +736,8 @@ var ING = {
   babyCabbage:'娃娃菜', vermicelli:'粉丝', loofah:'丝瓜',
   flour:'面粉', breadcrumb:'面包糠', glutinousRice:'糯米',
   lotus:'莲藕', scallion:'大葱',
-  greenBean:'豆角', riceCake:'年糕', sausage:'腊肠', butter:'黄油'
+  greenBean:'豆角', riceCake:'年糕', sausage:'腊肠', butter:'黄油',
+  garlic:'蒜', garlicStem:'蒜苔', fish:'龙利鱼', winterMelon:'冬瓜', chestnut:'板栗'
 };
 
 /* ============================================================
@@ -820,7 +821,12 @@ var NUTRI = {
   passionFruit:[97,2.2,0.7,23.4,10.4,12,1.6,0.1,32,30,0,0.13,0.13,14,348,29,28],
   nuts:[600,18.0,52.0,20.0,8.0,80,3.5,3.0,5,1,0,0.30,0.15,60,600,200,10],
   chia:[486,16.5,30.7,42.0,34.4,631,7.7,4.6,1,1.6,0,0.62,0.17,49,407,335,16],
-  butter:[717,0.9,81.0,0.1,0,15,0,0,500,0,0,0,0,1,10,2,40]
+  butter:[717,0.9,81.0,0.1,0,15,0,0,500,0,0,0,0,1,10,2,40],
+  garlic:[128,4.5,0.2,27.6,1.1,121,1.2,0.9,5,31,0,0.08,0.09,3,403,21,19.6],
+  garlicStem:[40,2.0,0.4,8.0,2.5,30,1.0,0.5,20,20,0,0.08,0.08,80,200,20,10],
+  fish:[90,17.0,2.0,0,0,10,0.5,0.6,10,0,0.2,0.05,0.12,5,280,25,60],
+  winterMelon:[12,0.4,0.2,2.6,0.7,19,0.2,0.1,13,18,0,0.01,0.01,5,50,8,5],
+  chestnut:[214,4.2,0.7,46.0,1.7,50,1.4,0.8,5,24,0,0.14,0.17,30,460,50,5]
 };
 (function(){
   Object.keys(NUTRI).forEach(function(k){
@@ -841,7 +847,8 @@ var NUTRI_USE = {
   potato:120,sweetPotato:150,purpleSweetPotato:150,yam:100,corn:100,onion:80,lotus:150,scallion:15,
   rice:150,mixedGrain:80,oats:40,bread:60,mantou:80,pasta:80,wonton:150,pancake:100,
   flour:30,breadcrumb:30,glutinousRice:80,riceCake:100,vermicelli:40,
-  fruit:100,passionFruit:40,nuts:15,chia:8,butter:10
+  fruit:100,passionFruit:40,nuts:15,chia:8,butter:10,
+  garlic:10,garlicStem:100,fish:180,winterMelon:300,chestnut:80
 };
 var NUTRI_USE_AVG = {'叶菜':150,'果菜':150,'菌菇':100,'根茎':110,'肉类':100,
   '豆制品':150,'水果':100,'其他':60};
@@ -872,10 +879,10 @@ var NUTRI_OIL = {pan:[8,1.2],water:[2,0.8],steamer:[2,0.8],airfryer:[1,0.5],
 var FG_SETS = {
   grain:['rice','mixedGrain','oats','bread','mantou','pasta','wonton','pancake','flour','glutinousRice','riceCake','vermicelli'],
   whole:['mixedGrain','oats','bread','mantou'],
-  tuber:['potato','sweetPotato','purpleSweetPotato','yam','corn'],
-  veg:['spinach','waterSpinach','choySum','yuChoy','lettuce','chrysanthemum','cilantro','cabbage','babyCabbage','broccoli','tomato','cucumber','carrot','zucchini','greenPepper','eggplant','okra','pumpkin','loofah','greenBean','mushroom','enoki','shiitake','shiitakeFresh','woodEar','nori','onion','lotus','scallion'],
+  tuber:['potato','sweetPotato','purpleSweetPotato','yam','corn','chestnut'],
+  veg:['spinach','waterSpinach','choySum','yuChoy','lettuce','chrysanthemum','cilantro','cabbage','babyCabbage','broccoli','tomato','cucumber','carrot','zucchini','greenPepper','eggplant','okra','pumpkin','loofah','greenBean','mushroom','enoki','shiitake','shiitakeFresh','woodEar','nori','onion','lotus','scallion','garlic','garlicStem','winterMelon'],
   dark:['spinach','waterSpinach','choySum','yuChoy','chrysanthemum','broccoli','carrot','pumpkin','greenPepper','okra','tomato'],
-  aqua:['shrimp'], egg:['egg'], milk:['milk','yogurt'],
+  aqua:['shrimp','fish'], egg:['egg'], milk:['milk','yogurt'],
   soy:['tofuSoft','tofuFirm','chickpea'], nut:['nuts','chia'],
   meat:['beef','pork','porkMince','porkBelly','ribs','chickenBreast','chickenThigh','bacon','luncheon','sausage'],
   red:['beef','pork','porkMince','porkBelly','ribs','sausage']
