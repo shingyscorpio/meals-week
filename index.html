@@ -708,7 +708,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-16 09:11';
+var BUILD = '2026-12-17 09:27';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -738,7 +738,7 @@ var ING = {
   lotus:'莲藕', scallion:'大葱',
   greenBean:'豆角', riceCake:'年糕', sausage:'腊肠', butter:'黄油',
   garlic:'蒜', garlicStem:'蒜苔', fish:'龙利鱼', winterMelon:'冬瓜', chestnut:'板栗',
-  youMaiCai:'油麦菜', potatoMash:'土豆泥'
+  youMaiCai:'油麦菜', potatoMash:'土豆泥', celtuce:'莴笋', pineapple:'菠萝'
 };
 
 /* ============================================================
@@ -829,7 +829,9 @@ var NUTRI = {
   winterMelon:[12,0.4,0.2,2.6,0.7,19,0.2,0.1,13,18,0,0.01,0.01,5,50,8,5],
   chestnut:[214,4.2,0.7,46.0,1.7,50,1.4,0.8,5,24,0,0.14,0.17,30,460,50,5],
   youMaiCai:[15,1.4,0.2,2.9,1.0,70,1.2,0.4,110,20,0,0.04,0.09,80,180,20,32],
-  potatoMash:[86,2.0,3.2,13.5,0.8,20,0.3,0.3,30,8,0.1,0.08,0.04,15,280,20,380]
+  potatoMash:[86,2.0,3.2,13.5,0.8,20,0.3,0.3,30,8,0.1,0.08,0.04,15,280,20,380],
+  celtuce:[14,0.9,0.2,2.4,1.1,23,0.6,0.4,10,2,0,0.06,0.08,18,206,19,18],
+  pineapple:[50,0.5,0.1,12.2,1.3,11,0.3,0.2,8,24,0,0.08,0.03,12,113,11,1]
 };
 (function(){
   Object.keys(NUTRI).forEach(function(k){
@@ -852,7 +854,7 @@ var NUTRI_USE = {
   flour:30,breadcrumb:30,glutinousRice:80,riceCake:100,vermicelli:40,
   fruit:100,passionFruit:40,nuts:15,chia:8,butter:10,
   garlic:10,garlicStem:100,fish:180,winterMelon:300,chestnut:80,
-  youMaiCai:150,potatoMash:150
+  youMaiCai:150,potatoMash:150,celtuce:120,pineapple:100
 };
 var NUTRI_USE_AVG = {'叶菜':150,'果菜':150,'菌菇':100,'根茎':110,'肉类':100,
   '豆制品':150,'水果':100,'其他':60};
@@ -884,8 +886,8 @@ var FG_SETS = {
   grain:['rice','mixedGrain','oats','bread','mantou','pasta','wonton','pancake','flour','glutinousRice','riceCake','vermicelli'],
   whole:['mixedGrain','oats','bread','mantou'],
   tuber:['potato','sweetPotato','purpleSweetPotato','yam','corn','chestnut'],
-  veg:['spinach','waterSpinach','choySum','yuChoy','lettuce','chrysanthemum','cilantro','cabbage','babyCabbage','broccoli','tomato','cucumber','carrot','zucchini','greenPepper','eggplant','okra','pumpkin','loofah','greenBean','mushroom','enoki','shiitake','shiitakeFresh','woodEar','nori','onion','lotus','scallion','garlic','garlicStem','winterMelon','youMaiCai'],
-  dark:['spinach','waterSpinach','choySum','yuChoy','chrysanthemum','broccoli','carrot','pumpkin','greenPepper','okra','tomato','youMaiCai'],
+  veg:['spinach','waterSpinach','choySum','yuChoy','lettuce','chrysanthemum','cilantro','cabbage','babyCabbage','broccoli','tomato','cucumber','carrot','zucchini','greenPepper','eggplant','okra','pumpkin','loofah','greenBean','mushroom','enoki','shiitake','shiitakeFresh','woodEar','nori','onion','lotus','scallion','garlic','garlicStem','winterMelon','youMaiCai','celtuce','pineapple'],
+  dark:['spinach','waterSpinach','choySum','yuChoy','chrysanthemum','broccoli','carrot','pumpkin','greenPepper','okra','tomato','youMaiCai','celtuce'],
   aqua:['shrimp','fish'], egg:['egg'], milk:['milk','yogurt'],
   soy:['tofuSoft','tofuFirm','chickpea'], nut:['nuts','chia'],
   meat:['beef','pork','porkMince','porkBelly','ribs','chickenBreast','chickenThigh','bacon','luncheon','sausage'],
