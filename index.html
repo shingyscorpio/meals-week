@@ -708,7 +708,7 @@
    · 一周内同一道菜不重复（池子不够才允许复用）
    ============================================================ */
 
-var BUILD = '2026-12-17 18:52';
+var BUILD = '2026-12-18 08:50';
 var KEY = 'week.demo.v3';
 var SRC_RECS = 'https://shingyscorpio.github.io/meals/recs.json';
 var SRC_SEED = './seed-recipes.json';
@@ -738,7 +738,10 @@ var ING = {
   lotus:'莲藕', scallion:'大葱',
   greenBean:'豆角', riceCake:'年糕', sausage:'腊肠', butter:'黄油',
   garlic:'蒜', garlicStem:'蒜苔', fish:'龙利鱼', winterMelon:'冬瓜', chestnut:'板栗',
-  youMaiCai:'油麦菜', potatoMash:'土豆泥', celtuce:'莴笋', pineapple:'菠萝'
+  youMaiCai:'油麦菜', potatoMash:'土豆泥', celtuce:'莴笋', pineapple:'菠萝',
+  strawMushroom:'蟹味菇', ham:'火腿', lemon:'柠檬', peanut:'花生米', abalone:'鲍鱼',
+  redBean:'红腰豆', curry:'咖喱', cheese:'芝士', crayfish:'小龙虾', dace:'豆豉鲮鱼',
+  cream:'淡奶油', salmon:'三文鱼', kingOyster:'杏鲍菇', pea:'豌豆'
 };
 
 /* ============================================================
@@ -831,7 +834,21 @@ var NUTRI = {
   youMaiCai:[15,1.4,0.2,2.9,1.0,70,1.2,0.4,110,20,0,0.04,0.09,80,180,20,32],
   potatoMash:[86,2.0,3.2,13.5,0.8,20,0.3,0.3,30,8,0.1,0.08,0.04,15,280,20,380],
   celtuce:[14,0.9,0.2,2.4,1.1,23,0.6,0.4,10,2,0,0.06,0.08,18,206,19,18],
-  pineapple:[50,0.5,0.1,12.2,1.3,11,0.3,0.2,8,24,0,0.08,0.03,12,113,11,1]
+  pineapple:[50,0.5,0.1,12.2,1.3,11,0.3,0.2,8,24,0,0.08,0.03,12,113,11,1],
+  strawMushroom:[22,2.5,0.3,4.0,2.0,10,1.0,0.60,0,2,0.2,0.08,0.30,20,300,10,8],
+  ham:[330,16.0,28.0,1.0,0,10,2.5,2.50,20,0,0.3,0.70,0.30,5,200,15,1100],
+  lemon:[37,0.9,0.3,9.3,2.8,22,0.6,0.10,3,50,0,0.05,0.02,11,138,9,2],
+  peanut:[580,24.0,48.0,18.0,8.0,60,2.5,2.50,0,0,0,0.30,0.15,90,600,170,10],
+  abalone:[84,12.6,0.8,6.6,0,266,22.6,1.75,0,0,0,0.02,0.05,5,143,59,201],
+  redBean:[120,8.0,0.4,21.0,7.0,40,2.5,1.50,0,0,0,0.10,0.05,80,350,35,30],
+  curry:[510,6.0,35.0,42.0,5.0,30,1.5,1.00,0,0,0,0.05,0.05,5,150,20,4500],
+  cheese:[300,22.0,22.0,3.0,0,500,1.0,2.50,200,0,0.5,0.04,0.30,10,80,20,600],
+  crayfish:[90,18.9,1.6,0,0,20,1.5,2.50,15,0,0.1,0.02,0.10,10,300,30,150],
+  dace:[260,20.0,16.0,6.0,0,300,2.5,2.00,50,0,1.0,0.10,0.20,20,200,30,900],
+  cream:[340,2.8,36.0,2.8,0,60,0.5,0.30,200,1,0.5,0.03,0.10,10,90,10,40],
+  salmon:[208,20.0,13.0,0,0,9,0.8,0.60,40,0,10.0,0.20,0.40,30,360,30,60],
+  kingOyster:[35,1.3,0.1,8.3,2.1,13,0.5,0.50,0,0,0.1,0.10,0.10,40,250,15,5],
+  pea:[81,5.4,0.4,14.5,5.1,14,0.7,1.10,40,57,0,0.08,0.10,63,205,44,5]
 };
 (function(){
   Object.keys(NUTRI).forEach(function(k){
@@ -854,7 +871,9 @@ var NUTRI_USE = {
   flour:30,breadcrumb:30,glutinousRice:80,riceCake:100,vermicelli:40,
   fruit:100,passionFruit:40,nuts:15,chia:8,butter:10,
   garlic:10,garlicStem:100,fish:180,winterMelon:300,chestnut:80,
-  youMaiCai:150,potatoMash:150,celtuce:120,pineapple:100
+  youMaiCai:150,potatoMash:150,celtuce:120,pineapple:100,
+  strawMushroom:60,ham:20,lemon:20,peanut:40,abalone:80,redBean:80,curry:25,
+  cheese:25,crayfish:150,dace:30,cream:40,salmon:120,kingOyster:150,pea:120
 };
 var NUTRI_USE_AVG = {'叶菜':150,'果菜':150,'菌菇':100,'根茎':110,'肉类':100,
   '豆制品':150,'水果':100,'其他':60};
@@ -886,11 +905,11 @@ var FG_SETS = {
   grain:['rice','mixedGrain','oats','bread','mantou','pasta','wonton','pancake','flour','glutinousRice','riceCake','vermicelli'],
   whole:['mixedGrain','oats','bread','mantou'],
   tuber:['potato','sweetPotato','purpleSweetPotato','yam','corn','chestnut'],
-  veg:['spinach','waterSpinach','choySum','yuChoy','lettuce','chrysanthemum','cilantro','cabbage','babyCabbage','broccoli','tomato','cucumber','carrot','zucchini','greenPepper','eggplant','okra','pumpkin','loofah','greenBean','mushroom','enoki','shiitake','shiitakeFresh','woodEar','nori','onion','lotus','scallion','garlic','garlicStem','winterMelon','youMaiCai','celtuce','pineapple'],
+  veg:['spinach','waterSpinach','choySum','yuChoy','lettuce','chrysanthemum','cilantro','cabbage','babyCabbage','broccoli','tomato','cucumber','carrot','zucchini','greenPepper','eggplant','okra','pumpkin','loofah','greenBean','mushroom','enoki','shiitake','shiitakeFresh','woodEar','nori','onion','lotus','scallion','garlic','garlicStem','winterMelon','youMaiCai','celtuce','pineapple','strawMushroom','lemon','kingOyster','pea'],
   dark:['spinach','waterSpinach','choySum','yuChoy','chrysanthemum','broccoli','carrot','pumpkin','greenPepper','okra','tomato','youMaiCai','celtuce'],
-  aqua:['shrimp','fish'], egg:['egg'], milk:['milk','yogurt'],
-  soy:['tofuSoft','tofuFirm','chickpea'], nut:['nuts','chia'],
-  meat:['beef','pork','porkMince','porkBelly','ribs','chickenBreast','chickenThigh','bacon','luncheon','sausage'],
+  aqua:['shrimp','fish','abalone','crayfish','dace','salmon'], egg:['egg'], milk:['milk','yogurt','cream','cheese'],
+  soy:['tofuSoft','tofuFirm','chickpea','redBean'], nut:['nuts','chia','peanut'],
+  meat:['beef','pork','porkMince','porkBelly','ribs','chickenBreast','chickenThigh','bacon','luncheon','sausage','ham'],
   red:['beef','pork','porkMince','porkBelly','ribs','sausage']
 };
 var FG_TGT_DAY = {grain:[200,300],whole:[50,150],tuber:[50,100],veg:[300,500],dark:[150,250],
